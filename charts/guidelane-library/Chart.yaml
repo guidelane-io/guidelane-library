@@ -1,6 +1,6 @@
 apiVersion: v2
 name: guidelane-library
-description: Guidelane Library keeps one shared Guidelane Studio library for the devices that join it.
+description: Guidelane Library is a lightweight server that hosts one shared library for Guidelane Studio guides inside your own network.
 type: application
 # The release workflow sets both to the server's version when it publishes the chart.
 version: 1.0.1
