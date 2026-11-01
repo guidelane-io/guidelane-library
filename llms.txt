@@ -1,0 +1,42 @@
+# Guidelane Library
+
+> Guidelane Library is a lightweight, self-hosted server that hosts one shared library of Guidelane Studio guides inside your own network. It is a single binary with no database, listens on TCP port 7443 over HTTPS with a self-generated certificate, keeps all of its state in one data folder, and needs no internet access. It runs on Docker, Kubernetes, Linux, macOS, Windows and Proxmox VE, and is part of the Guidelane Studio Business plan.
+
+Instructions for agents that help install, run or troubleshoot the server are in [AGENTS.md](https://raw.githubusercontent.com/guidelane-io/guidelane-library/master/AGENTS.md). The whole documentation in one file is [llms-full.txt](https://raw.githubusercontent.com/guidelane-io/guidelane-library/master/llms-full.txt).
+
+Never expose the server to the internet: it has no user accounts, and every connected device can read and change every guide.
+
+## Install
+
+- [Requirements](https://raw.githubusercontent.com/guidelane-io/guidelane-library/master/docs/requirements.md): hardware, ports and what devices need
+- [Docker](https://raw.githubusercontent.com/guidelane-io/guidelane-library/master/docs/install-docker.md): `docker run` or Docker Compose, and host networking for mDNS
+- [Kubernetes](https://raw.githubusercontent.com/guidelane-io/guidelane-library/master/docs/install-kubernetes.md): the Helm chart, Service types and chart values
+- [Linux](https://raw.githubusercontent.com/guidelane-io/guidelane-library/master/docs/install-linux.md): the installer with systemd, or a manual install
+- [macOS](https://raw.githubusercontent.com/guidelane-io/guidelane-library/master/docs/install-macos.md): the installer or Homebrew
+- [Windows](https://raw.githubusercontent.com/guidelane-io/guidelane-library/master/docs/install-windows.md): a Windows service
+- [Proxmox VE](https://raw.githubusercontent.com/guidelane-io/guidelane-library/master/docs/install-proxmox.md): a script that creates a Debian container, and upgrades
+
+## Set up
+
+- [First start](https://raw.githubusercontent.com/guidelane-io/guidelane-library/master/docs/first-start.md): the admin page, the setup code, the admin password, and the server's name and address
+- [Joining devices](https://raw.githubusercontent.com/guidelane-io/guidelane-library/master/docs/joining-devices.md): the five ways to connect a device, and how to disconnect one
+- [Rolling out to managed devices](https://raw.githubusercontent.com/guidelane-io/guidelane-library/master/docs/managed-devices.md): deployment keys, enrollment codes, and profiles for Jamf Pro, Intune, Kandji and Group Policy
+- [Licenses](https://raw.githubusercontent.com/guidelane-io/guidelane-library/master/docs/licenses.md): which licenses can use the server, and seats
+
+## Operate
+
+- [Backups, upgrades and removal](https://raw.githubusercontent.com/guidelane-io/guidelane-library/master/docs/operations.md): data folders, upgrades per platform, version pinning, health checks and logs
+- [Configuration and commands](https://raw.githubusercontent.com/guidelane-io/guidelane-library/master/docs/configuration.md): `library.toml`, every command, installer options and the data folder's contents
+- [Troubleshooting](https://raw.githubusercontent.com/guidelane-io/guidelane-library/master/docs/troubleshooting.md): common errors and their fixes
+
+## Reference
+
+- [Networking](https://raw.githubusercontent.com/guidelane-io/guidelane-library/master/docs/networking.md): ports, mDNS, DNS names, load balancers and VPNs
+- [Certificates](https://raw.githubusercontent.com/guidelane-io/guidelane-library/master/docs/certificates.md): the self-generated certificate, or a certificate from your company's certificate authority
+- [Security](https://raw.githubusercontent.com/guidelane-io/guidelane-library/master/docs/security.md): how the server protects connections, codes and passwords
+
+## Optional
+
+- [README](https://raw.githubusercontent.com/guidelane-io/guidelane-library/master/README.md): overview, versions and license
+- [Release manifest](https://downloads.guidelane.io/library/latest.json): the current version and the SHA-256 of each package
+- [Guidelane Studio](https://get.guidelane.io/studio/): the desktop app that connects to the server

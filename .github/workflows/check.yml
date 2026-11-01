@@ -21,7 +21,10 @@ jobs:
           helm template library charts/guidelane-library > /dev/null
 
       - name: Check the scripts
-        run: shellcheck install.sh deploy/proxmox/create-lxc.sh
+        run: shellcheck install.sh deploy/proxmox/create-lxc.sh scripts/llms-full.sh
+
+      - name: Check that llms-full.txt is up to date
+        run: sh scripts/llms-full.sh --check
 
       - name: Check the Compose files
         run: |

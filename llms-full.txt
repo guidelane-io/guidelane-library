@@ -1,0 +1,1669 @@
+# Guidelane Library: full documentation
+
+> Generated from README.md and docs/ by scripts/llms-full.sh. Relative links point to
+> files in https://github.com/guidelane-io/guidelane-library.
+
+
+<!-- Source: README.md -->
+
+# Guidelane Library
+
+Guidelane Library is a lightweight server that hosts one shared library for
+[Guidelane Studio](https://get.guidelane.io/studio/) guides inside your own network. Your team
+connects Guidelane Studio to it, and everyone works from the same guides, kept in sync on every
+device. Your guides stay on your network.
+
+This repository contains the documentation, the installers, the Docker Compose files and the
+Helm chart. The server itself is distributed as a binary and as a container image.
+
+## Install
+
+Choose the option that matches your infrastructure. Each option sets up the server the first time
+it starts and restarts it automatically, for example after a reboot.
+
+| Platform | Command | Guide |
+|---|---|---|
+| Docker | `docker run -d --name guidelane-library --restart unless-stopped -p 7443:7443 -v guidelane-library:/data ghcr.io/guidelane-io/guidelane-library` | [Docker](docs/install-docker.md) |
+| Kubernetes | `helm install library oci://ghcr.io/guidelane-io/charts/guidelane-library` | [Kubernetes](docs/install-kubernetes.md) |
+| Linux (systemd) | `curl -fsSL https://downloads.guidelane.io/library/install.sh \| sudo sh` | [Linux](docs/install-linux.md) |
+| macOS | `brew install guidelane-io/tap/guidelane-library` | [macOS](docs/install-macos.md) |
+| Windows | `guidelane-library.exe service install` | [Windows](docs/install-windows.md) |
+| Proxmox VE | A script that creates a Debian container and installs the server in it | [Proxmox VE](docs/install-proxmox.md) |
+
+When the server starts, it prints the address of its admin page, such as
+`https://192.168.1.20:7443/admin`. Open that address in your browser and follow
+[First start](docs/first-start.md).
+
+## How it works
+
+- The server listens on TCP port 7443 and uses HTTPS. It generates its own certificate, or you
+  can give it one from your company's certificate authority.
+- Guidelane Studio finds the server on the local network over mDNS. You can also connect by IP
+  address or host name.
+- You approve each device on the admin page, or send it a one-time invitation code. To connect
+  many devices at once, use an enrollment code, which you can also deploy through managed
+  settings.
+- Guidelane Library is part of the Guidelane Studio Business plan. Devices need a Business
+  license or an active trial to connect and open guides.
+- The server stores all of its data in one folder: the guides, the connected devices, the
+  enrollment codes, the server's name, the admin password and the server's private key. To back
+  up the library, back up that folder.
+
+## Documentation
+
+- [Requirements](docs/requirements.md)
+- Install: [Docker](docs/install-docker.md), [Kubernetes](docs/install-kubernetes.md),
+  [Linux](docs/install-linux.md), [macOS](docs/install-macos.md),
+  [Windows](docs/install-windows.md), [Proxmox VE](docs/install-proxmox.md)
+- [First start](docs/first-start.md)
+- [Joining devices](docs/joining-devices.md)
+- [Rolling out to managed devices](docs/managed-devices.md)
+- [Licenses](docs/licenses.md)
+- [Networking](docs/networking.md)
+- [Certificates](docs/certificates.md)
+- [Configuration and commands](docs/configuration.md)
+- [Backups, upgrades and removal](docs/operations.md)
+- [Security](docs/security.md)
+- [Troubleshooting](docs/troubleshooting.md)
+
+## Versions
+
+Releases use version numbers such as `1.0.1`. Container images are tagged with the version number
+and with `latest`. The Helm chart uses the same version number as the server. To install a
+specific version with the installer, pass `--version`. See
+[Backups, upgrades and removal](docs/operations.md) for how to pin a version and how to upgrade.
+
+The files for each release and their SHA-256 checksums are at
+`https://downloads.guidelane.io/library/<version>/`. The current version is listed in
+`https://downloads.guidelane.io/library/latest.json`. The download server keeps the three most
+recent versions. Every version of the container image and the Helm chart stays available in the
+registry.
+
+## Using an AI assistant
+
+[`llms.txt`](llms.txt) is an index of this documentation for AI assistants, and
+[`llms-full.txt`](llms-full.txt) contains all of it in one file. [`AGENTS.md`](AGENTS.md) gives an
+agent that helps you install or run the server the key facts and the rules it must follow, such as
+never exposing the server to the internet.
+
+## Support
+
+Open an issue in this repository for any problems with the documentation, the installers or the
+chart. For any problems with your license, write to support@guidelane.io.
+
+## License
+
+The documentation, scripts, Compose files and Helm chart in this repository are licensed under
+the [MIT License](LICENSE). The Guidelane Library server, as a binary and as a container image,
+is proprietary software under the [Guidelane Library license](EULA.txt), not the MIT License.
+
+
+<!-- Source: docs/requirements.md -->
+
+# Requirements
+
+## The server
+
+Guidelane Library runs on any device in your network that stays switched on: a server, a virtual
+machine, a NAS that runs containers, a Kubernetes cluster or a spare Mac.
+
+| | Supported |
+|---|---|
+| Linux | x86_64 and arm64, any distribution. The binary is statically linked and needs no system libraries. The installer requires systemd. |
+| macOS | Apple silicon and Intel. |
+| Windows | x86_64, Windows and Windows Server. |
+| Containers | `linux/amd64` and `linux/arm64` images, for Docker, Podman and Kubernetes. |
+
+The server uses very few resources. When nobody is saving guides, it uses a few megabytes of
+memory and no CPU, so one core and 512 MB of memory are enough. Memory use goes up while devices
+upload guides: the server checks up to two uploads at a time and keeps each one in memory while
+it checks it. Add enough memory for your two largest guides.
+
+Plan disk space for your guides. Each step with its screenshot takes about 70 KB, so a guide with
+20 steps takes about 1.5 MB.
+
+## The network
+
+| Port | Protocol | Used by |
+|---|---|---|
+| 7443 | TCP | Connected devices, and the admin page in a browser. |
+| 5353 | UDP multicast | The server's mDNS announcement, which lets Guidelane Studio list the server on the local network. Optional. |
+
+Devices connect to the server. The server never connects to them. The server doesn't need an
+internet connection: it checks each device's license certificate with keys that are built into
+the server.
+
+Keep the server on your own network or behind your VPN. Never expose port 7443 to the internet:
+the server has no user accounts, and every connected device can read and change every guide.
+
+[Networking](networking.md) covers DNS names, firewalls, VPNs and networks that mDNS doesn't
+reach.
+
+## The devices
+
+Each user needs Guidelane Studio on a Mac or a Windows PC, with a Business license or an active
+trial. [Licenses](licenses.md) explains which licenses can use the server.
+
+
+<!-- Source: docs/install-docker.md -->
+
+# Install with Docker
+
+The image is `ghcr.io/guidelane-io/guidelane-library`, for `linux/amd64` and `linux/arm64`. It is
+tagged `latest` and with each version number, such as `1.0.1`. The image contains only the
+server, with no shell and no package manager, and the server runs as the unprivileged user 65532.
+
+The image stores all data in `/data`. On first start, it sets up the server there: it creates the
+config file, the data folder and the server's self-generated certificate. On every later start,
+it runs the server it set up.
+
+## docker run
+
+```sh
+docker run -d --name guidelane-library --restart unless-stopped \
+  -p 192.168.1.20:7443:7443 \
+  -v guidelane-library:/data \
+  ghcr.io/guidelane-io/guidelane-library
+```
+
+Publish the port on the host's address in your network, as shown above, instead of on all of the
+host's addresses. Then get the admin page's address and the setup code from the log:
+
+```sh
+docker logs guidelane-library
+```
+
+```text
+The server is called Guidelane library.
+Guidelane Library is listening on 0.0.0.0:7443.
+The fingerprint of its key is F481 2213 002F 2AEA A38B 35C3 B55C E2C4 33DF 406C 2C18 C6F8 BA69 2857 CFD0 D283.
+The admin page is at https://172.17.0.3:7443/admin.
+Use this setup code to create the admin password: 7EN3-SKA9-NE3B
+```
+
+The address in the log is the container's internal address. Open the address you published
+instead, such as `https://192.168.1.20:7443/admin`, and continue with
+[First start](first-start.md).
+
+To give the server a different name on first start, add the start command and the name after the
+image:
+
+```sh
+docker run -d --name guidelane-library --restart unless-stopped \
+  -p 192.168.1.20:7443:7443 -v guidelane-library:/data \
+  ghcr.io/guidelane-io/guidelane-library run --init --data . --name "Acme library"
+```
+
+You can change the name on the admin page at any time.
+
+## Docker Compose
+
+[`deploy/docker/compose.yaml`](../deploy/docker/compose.yaml) runs the server on Docker's own
+network:
+
+```sh
+curl -fsSLO https://raw.githubusercontent.com/guidelane-io/guidelane-library/master/deploy/docker/compose.yaml
+# Change 192.168.1.20 to your host's address, and change the name if you want.
+docker compose up -d
+docker compose logs library
+```
+
+## Let Guidelane Studio find the server
+
+A container on Docker's own network can't announce itself over mDNS on your network, so
+Guidelane Studio doesn't list the server on its Join page. Devices can join with the server's
+address instead, which always works. See [Joining devices](joining-devices.md).
+
+On Linux, the server can announce itself if the container uses the host's network.
+[`deploy/docker/compose.host-network.yaml`](../deploy/docker/compose.host-network.yaml) sets this
+up. With `docker run`, use `--network host` instead of `-p`:
+
+```sh
+docker run -d --name guidelane-library --restart unless-stopped --network host \
+  -v guidelane-library:/data ghcr.io/guidelane-io/guidelane-library
+```
+
+Docker Desktop on macOS and Windows doesn't support host networking for containers, so devices
+there join with the server's address.
+
+## Health check
+
+The image includes a health check. Every 30 seconds, `guidelane-library health` connects to the
+server's port and checks that the server responds with its own key. Once the server is up,
+`docker ps` shows the container as `healthy`.
+
+## Use a folder on the host instead of a volume
+
+A named volume, as shown above, needs no extra setup. To store the data in a folder on the host
+instead, the folder must belong to the image's user, 65532:
+
+```sh
+sudo mkdir -p /srv/guidelane-library
+sudo chown 65532:65532 /srv/guidelane-library
+sudo chmod 700 /srv/guidelane-library
+docker run -d --name guidelane-library --restart unless-stopped \
+  -p 192.168.1.20:7443:7443 -v /srv/guidelane-library:/data \
+  ghcr.io/guidelane-io/guidelane-library
+```
+
+## Commands
+
+Run the server's other commands inside the running container:
+
+```sh
+docker exec guidelane-library guidelane-library --config /data/library.toml invite
+docker exec guidelane-library guidelane-library --config /data/library.toml devices
+```
+
+[Configuration and commands](configuration.md) lists all commands.
+
+## Upgrade
+
+Pull the new image and recreate the container with the same volume. The data stays as it is, and
+every device stays connected.
+
+```sh
+docker pull ghcr.io/guidelane-io/guidelane-library
+docker rm -f guidelane-library
+docker run -d --name guidelane-library --restart unless-stopped \
+  -p 192.168.1.20:7443:7443 -v guidelane-library:/data ghcr.io/guidelane-io/guidelane-library
+```
+
+With Compose, run `docker compose pull` and then `docker compose up -d`.
+
+To stay on one version, use its tag, such as `ghcr.io/guidelane-io/guidelane-library:1.0.1`,
+instead of `latest`.
+
+
+<!-- Source: docs/install-kubernetes.md -->
+
+# Install on Kubernetes
+
+The Helm chart runs the server as a StatefulSet with one replica and a persistent volume, and
+exposes it through a Service. The chart is published as an OCI chart, which requires Helm 3.8 or
+later.
+
+```sh
+helm install library oci://ghcr.io/guidelane-io/charts/guidelane-library \
+  --namespace guidelane --create-namespace \
+  --set library.name="Acme library"
+```
+
+Each chart version has the same version number as the server it runs. To install a specific
+version, add `--version 1.0.1`.
+
+## Make the server reachable from your network
+
+Devices connect from outside the cluster, so the server needs an address on your network. By
+default, the chart creates a Service of type `LoadBalancer`. On a cluster running on your own
+hardware, a load balancer such as MetalLB assigns the address:
+
+```sh
+helm install library oci://ghcr.io/guidelane-io/charts/guidelane-library \
+  --namespace guidelane --create-namespace \
+  --set service.loadBalancerIP=192.168.1.40
+```
+
+If you don't have a load balancer, use a NodePort. Devices then connect to the server on that
+port at a node's address:
+
+```sh
+helm install library oci://ghcr.io/guidelane-io/charts/guidelane-library \
+  --namespace guidelane --create-namespace \
+  --set service.type=NodePort --set service.nodePort=30743
+```
+
+The server handles TLS itself, and devices verify its key, so nothing in front of the server may
+terminate the TLS connection. An Ingress that terminates TLS doesn't work. A plain TCP load
+balancer, a NodePort, or a Gateway API `TLSRoute` with TLS passthrough works.
+
+## First start
+
+```sh
+kubectl get service --namespace guidelane
+kubectl logs statefulset/library-guidelane-library --namespace guidelane
+```
+
+The log shows the setup code for the admin page. Open `https://<address>:7443/admin` and
+continue with [First start](first-start.md). On the Server tab of the admin page, enter the
+address that devices use under "Address". This can be the load balancer's address or a DNS name
+that points to it.
+
+## mDNS in a cluster
+
+The pod network doesn't pass the server's mDNS announcement to your network, so Guidelane Studio
+doesn't list the server on its Join page. Devices join with the server's address, an invitation
+link or managed settings, which is how most companies roll it out anyway.
+
+To announce the server on a node's network, run the pod on the node's network:
+
+```sh
+--set hostNetwork=true
+```
+
+The pod then uses port 7443 on its node, and devices can connect to it at the node's address.
+
+## Use your company's certificate
+
+By default, the server generates its own certificate on first start and stores it on its volume.
+To use a certificate from your company's certificate authority, store it as a TLS Secret and pass
+its name to the chart:
+
+```sh
+kubectl create secret tls library-tls --namespace guidelane \
+  --cert=library.example.com.pem --key=library.example.com-key.pem
+helm upgrade library oci://ghcr.io/guidelane-io/charts/guidelane-library \
+  --namespace guidelane --reuse-values --set tls.secretName=library-tls
+```
+
+With `tls.secretName`, the chart gives the server a config file that points to the Secret. Read
+[Certificates](certificates.md) before you change a certificate that devices already trust.
+
+## Values
+
+| Value | Default | Description |
+|---|---|---|
+| `library.name` | `Guidelane library` | The server's name, used when the server is first set up. |
+| `image.repository` | `ghcr.io/guidelane-io/guidelane-library` | The image. |
+| `image.tag` | the chart's version | The image tag. |
+| `service.type` | `LoadBalancer` | `LoadBalancer`, `NodePort` or `ClusterIP`. |
+| `service.port` | `7443` | The Service port. |
+| `service.loadBalancerIP` | empty | A fixed address from your load balancer. |
+| `service.nodePort` | empty | The node port, with `service.type=NodePort`. |
+| `service.externalTrafficPolicy` | `Local` | Preserves each device's own IP address, which the server uses to rate-limit join and sign-in attempts. |
+| `service.annotations` | `{}` | Annotations for your load balancer, such as MetalLB's address pool. |
+| `hostNetwork` | `false` | Runs the pod on its node's network, so the server can announce itself over mDNS. |
+| `tls.secretName` | empty | A Secret of type `kubernetes.io/tls` with your company's certificate. |
+| `persistence.size` | `5Gi` | The size of the volume for the guides. |
+| `persistence.storageClass` | the cluster's default | The storage class of the volume. |
+| `resources` | 128 Mi requested, 1 Gi limit | Memory and CPU. The server keeps up to two uploads in memory while it checks them. |
+| `nodeSelector`, `tolerations`, `affinity` | empty | Where the pod runs. |
+
+## Without Helm
+
+To apply plain manifests, render them from the chart and keep them in your own repository:
+
+```sh
+helm template library oci://ghcr.io/guidelane-io/charts/guidelane-library \
+  --namespace guidelane --set service.type=NodePort > guidelane-library.yaml
+kubectl apply --namespace guidelane -f guidelane-library.yaml
+```
+
+## Backups and upgrades
+
+The server stores all of its data on its volume, in the `library` folder. Back up the volume with
+your usual tool, such as Velero or your storage's snapshots. To upgrade, run `helm upgrade` with
+the new chart version. The StatefulSet replaces the pod, the volume stays, and devices stay
+connected. See [Backups, upgrades and removal](operations.md) for more.
+
+Keep the replica count at one. Two servers using the same data folder would write to the same
+files.
+
+
+<!-- Source: docs/install-linux.md -->
+
+# Install on Linux
+
+## With the installer
+
+On a Linux host with systemd, run:
+
+```sh
+curl -fsSL https://downloads.guidelane.io/library/install.sh | sudo sh
+```
+
+To set the server's name, or to install a specific version:
+
+```sh
+curl -fsSL https://downloads.guidelane.io/library/install.sh | sudo sh -s -- --name "Acme library"
+curl -fsSL https://downloads.guidelane.io/library/install.sh | sudo sh -s -- --version 1.0.1
+```
+
+The installer:
+
+1. Downloads the server for your host's architecture and verifies its SHA-256 checksum against
+   the published one. Without `--version`, it installs the latest release.
+2. Installs the binary to `/usr/local/bin/guidelane-library`.
+3. Creates the system user `guidelane` and the data folder `/var/lib/guidelane-library`, which
+   only that user can open.
+4. Sets up the server in the data folder, if it isn't set up yet.
+5. Writes the systemd unit `guidelane-library.service`, which starts the server at boot, and
+   starts the service.
+6. Prints the address of the admin page.
+
+The setup code for the admin page is in the server's log:
+
+```sh
+sudo journalctl -u guidelane-library
+```
+
+Then continue with [First start](first-start.md).
+
+To review the installer before you run it, download it first. It is also in this repository as
+[`install.sh`](../install.sh).
+
+```sh
+curl -fsSLO https://downloads.guidelane.io/library/install.sh
+less install.sh
+sudo sh install.sh --dry-run
+```
+
+With `--dry-run`, the installer downloads and verifies the server and lists every change it would
+make, without changing anything.
+
+### Run the server's commands
+
+Run commands as the server's user, so that the server can still read the files they create:
+
+```sh
+sudo -u guidelane guidelane-library --config /var/lib/guidelane-library/library.toml invite
+sudo -u guidelane guidelane-library --config /var/lib/guidelane-library/library.toml devices
+```
+
+### Upgrade
+
+Run the installer again. It replaces the binary, restarts the service, and doesn't change the
+data folder.
+
+### Remove
+
+```sh
+curl -fsSL https://downloads.guidelane.io/library/install.sh | sudo sh -s -- --uninstall
+```
+
+This stops and removes the service and the binary, and keeps the data folder. Add `--purge` to
+also remove the data folder and the `guidelane` user. This deletes all guides.
+
+## Manual install
+
+Download the package for your architecture from `https://downloads.guidelane.io/library/<version>/`
+and verify it against the `SHA256SUMS` file in the same folder:
+
+```sh
+version=1.0.1
+target=x86_64-unknown-linux-musl   # or aarch64-unknown-linux-musl
+curl -fsSLO "https://downloads.guidelane.io/library/$version/guidelane-library-$version-$target.tar.gz"
+curl -fsSLO "https://downloads.guidelane.io/library/$version/SHA256SUMS"
+sha256sum --check --ignore-missing SHA256SUMS
+tar -xzf "guidelane-library-$version-$target.tar.gz"
+sudo install -m 0755 "guidelane-library-$version-$target/guidelane-library" /usr/local/bin/
+```
+
+Create a user and a data folder for the server:
+
+```sh
+sudo useradd --system --user-group --home-dir /var/lib/guidelane-library --no-create-home \
+  --shell /usr/sbin/nologin guidelane
+sudo install -d -m 0700 -o guidelane -g guidelane /var/lib/guidelane-library
+```
+
+Save this unit as `/etc/systemd/system/guidelane-library.service`:
+
+```ini
+[Unit]
+Description=Guidelane Library
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=guidelane
+Group=guidelane
+ExecStart=/usr/local/bin/guidelane-library --config /var/lib/guidelane-library/library.toml run --init --data .
+Restart=on-failure
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/guidelane-library
+
+[Install]
+WantedBy=multi-user.target
+```
+
+`run --init` sets up the server on first start and runs the existing setup on every later
+start. Then start the service:
+
+```sh
+sudo systemctl daemon-reload
+sudo systemctl enable --now guidelane-library
+sudo journalctl -u guidelane-library
+```
+
+## Without systemd
+
+On a host without systemd, such as Alpine Linux with OpenRC, run the same command from your
+service manager, as the server's user:
+
+```sh
+guidelane-library --config /var/lib/guidelane-library/library.toml run --init --data .
+```
+
+The server writes its log to stderr and runs in the foreground until it is stopped.
+
+## Firewall
+
+Allow TCP port 7443 from the networks your devices are on. With `ufw`:
+
+```sh
+sudo ufw allow from 192.168.1.0/24 to any port 7443 proto tcp
+```
+
+With `firewalld`:
+
+```sh
+sudo firewall-cmd --permanent --add-port=7443/tcp && sudo firewall-cmd --reload
+```
+
+For the server's mDNS announcement, also allow UDP port 5353 (`firewall-cmd --add-service=mdns`).
+
+
+<!-- Source: docs/install-macos.md -->
+
+# Install on macOS
+
+You can install the server on macOS in two ways. The installer sets up the server as a system
+service that starts at boot and runs under its own user. Homebrew is quicker to set up and
+manages the server together with your other Homebrew packages.
+
+## With the installer
+
+```sh
+curl -fsSL https://downloads.guidelane.io/library/install.sh | sudo sh
+```
+
+The installer works the same way as on Linux (see [Linux](install-linux.md)), with these
+differences:
+
+- The server's user is `_guidelane`, a hidden system user.
+- The service is the launchd daemon `/Library/LaunchDaemons/io.guidelane.library.plist`, which
+  starts at boot, before any user signs in.
+- The log, which contains the setup code for the admin page, is `/var/log/guidelane-library.log`:
+
+  ```sh
+  sudo cat /var/log/guidelane-library.log
+  ```
+
+The `--name`, `--version`, `--dry-run`, `--uninstall` and `--purge` options work the same way.
+Run the server's other commands as its user:
+
+```sh
+sudo -u _guidelane guidelane-library --config /var/lib/guidelane-library/library.toml invite
+```
+
+## With Homebrew
+
+```sh
+brew install guidelane-io/tap/guidelane-library
+sudo brew services start --sudo-service-user "$(whoami)" guidelane-library
+```
+
+With `sudo`, the server runs as a launchd daemon that starts at boot, and `--sudo-service-user`
+runs it as your user instead of root. Without `sudo`, it runs as a launch agent, which only runs
+while you are signed in to the Mac.
+
+The server stores its data in `$(brew --prefix)/var/guidelane-library`. Its log, which contains
+the admin page's address and the setup code, is `$(brew --prefix)/var/log/guidelane-library.log`:
+
+```sh
+cat "$(brew --prefix)/var/log/guidelane-library.log"
+```
+
+Run the server's other commands with the same config file:
+
+```sh
+guidelane-library --config "$(brew --prefix)/var/guidelane-library/library.toml" invite
+```
+
+To upgrade, run `brew upgrade guidelane-library`, then `sudo brew services restart
+guidelane-library`. To remove the server, run `sudo brew services stop guidelane-library` and
+`brew uninstall guidelane-library`. Homebrew doesn't delete the data folder, so also delete
+`$(brew --prefix)/var/guidelane-library` if you no longer need the guides.
+
+## macOS firewall
+
+If the macOS firewall is turned on, allow the server through it:
+
+```sh
+sudo /usr/libexec/ApplicationFirewall/socketfilterfw --add /usr/local/bin/guidelane-library
+sudo /usr/libexec/ApplicationFirewall/socketfilterfw --unblockapp /usr/local/bin/guidelane-library
+```
+
+With Homebrew, the binary is at `$(brew --prefix)/opt/guidelane-library/bin/guidelane-library`.
+
+## Keep the Mac awake
+
+When the Mac goes to sleep, devices can't connect to the server. To keep the Mac awake while it's
+plugged in, run:
+
+```sh
+sudo pmset -c sleep 0
+```
+
+Then continue with [First start](first-start.md).
+
+
+<!-- Source: docs/install-windows.md -->
+
+# Install on Windows
+
+The server runs as a Windows service. Download and extract it in PowerShell:
+
+```powershell
+$latest = Invoke-RestMethod https://downloads.guidelane.io/library/latest.json
+Invoke-WebRequest $latest.targets.'x86_64-pc-windows-msvc'.url -OutFile guidelane-library.zip
+(Get-FileHash guidelane-library.zip -Algorithm SHA256).Hash.ToLower() -eq $latest.targets.'x86_64-pc-windows-msvc'.sha256
+Expand-Archive guidelane-library.zip
+```
+
+The third line prints `True` if the download matches its published SHA-256 checksum. To install
+a specific version, download `guidelane-library-<version>-x86_64-pc-windows-msvc.zip` and
+`SHA256SUMS` from `https://downloads.guidelane.io/library/<version>/` instead.
+
+Then open PowerShell as administrator, go to the folder that contains `guidelane-library.exe`,
+and run:
+
+```powershell
+.\guidelane-library.exe service install
+```
+
+This command:
+
+- Copies the server to `C:\Program Files\Guidelane\Library`.
+- Sets up the server in `C:\ProgramData\Guidelane\Library`, which only the service,
+  administrators and the SYSTEM account can read.
+- Adds a Windows Firewall rule for the server.
+- Starts the "Guidelane Library" service, which starts automatically with Windows.
+
+The admin page's address and the setup code are in the service's log:
+
+```powershell
+Get-Content C:\ProgramData\Guidelane\Library\library.log
+```
+
+Then continue with [First start](first-start.md).
+
+## Run the server's commands
+
+```powershell
+& "C:\Program Files\Guidelane\Library\guidelane-library.exe" --config C:\ProgramData\Guidelane\Library\library.toml invite
+```
+
+## Upgrade
+
+Download the new version and run `service install` from it. This replaces the program, restarts
+the service, and doesn't change the data.
+
+## Remove
+
+```powershell
+& "C:\Program Files\Guidelane\Library\guidelane-library.exe" service uninstall
+```
+
+This stops and removes the service, its firewall rule and the program, and keeps
+`C:\ProgramData\Guidelane\Library`. A program can't delete itself while it's running, so the
+program and its folder are deleted a moment after the command finishes. If you no longer need
+the guides, also delete `C:\ProgramData\Guidelane\Library`.
+
+
+<!-- Source: docs/install-proxmox.md -->
+
+# Install on Proxmox VE
+
+The easiest way to run the server on Proxmox VE is in a small unprivileged Debian container on
+your network's bridge. The container gets its own address on your network, so Guidelane Studio
+can find the server over mDNS. The Linux installer sets up the server as a service inside the
+container.
+
+## With the script
+
+On the Proxmox VE host, run as root:
+
+```sh
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/guidelane-io/guidelane-library/master/deploy/proxmox/create-lxc.sh)"
+```
+
+The script, [`deploy/proxmox/create-lxc.sh`](../deploy/proxmox/create-lxc.sh):
+
+1. Downloads the latest Debian container template, if the host doesn't have it yet.
+2. Creates an unprivileged container with 1 core, 1 GB of memory and an 8 GB disk on `vmbr0`,
+   with an address from DHCP. The container starts automatically with the host.
+3. Runs the [Linux installer](install-linux.md) inside the container.
+
+To change what the script creates, set environment variables before `bash`:
+
+```sh
+LIBRARY_NAME="Acme library" CTID=150 IP=192.168.1.20/24 GATEWAY=192.168.1.1 \
+  bash -c "$(curl -fsSL https://raw.githubusercontent.com/guidelane-io/guidelane-library/master/deploy/proxmox/create-lxc.sh)"
+```
+
+| Variable | Default | Description |
+|---|---|---|
+| `LIBRARY_NAME` | `Guidelane library` | The server's name on your network. |
+| `CTID` | the next free ID | The container's ID. |
+| `CT_HOSTNAME` | `guidelane-library` | The container's host name. |
+| `BRIDGE` | `vmbr0` | The bridge the container connects to. |
+| `VLAN` | none | A VLAN tag for the container's network. |
+| `IP` | `dhcp` | `dhcp`, or a static address such as `192.168.1.20/24`. |
+| `GATEWAY` | none | The gateway, for a static address. |
+| `STORAGE` | the first storage for containers | The storage for the container's disk, such as `local-lvm` or `local-zfs`. |
+| `TEMPLATE_STORAGE` | the first storage for templates | The storage for the Debian template, such as `local`. |
+| `DISK_GB` | `8` | The disk size in GB. |
+| `MEMORY_MB` | `1024` | The container's memory in MB. |
+| `CORES` | `1` | The container's CPU cores. |
+
+When the script has finished, get the setup code for the admin page:
+
+```sh
+pct exec <ctid> -- journalctl -u guidelane-library
+```
+
+Then continue with [First start](first-start.md).
+
+## Manual install
+
+1. In the Proxmox VE web interface, choose "Create CT". Keep "Unprivileged container" turned on,
+   and choose a Debian template. Give the container 1 core, 1 GB of memory and an 8 GB disk, and
+   connect it to your LAN's bridge.
+2. Start the container, open its console, and run:
+
+   ```sh
+   apt-get update && apt-get install -y curl ca-certificates
+   curl -fsSL https://downloads.guidelane.io/library/install.sh | sh -s -- --name "Acme library"
+   ```
+
+   The console already runs as root, so the installer doesn't need `sudo`.
+3. Get the setup code with `journalctl -u guidelane-library`.
+
+## Upgrade
+
+On the Proxmox VE host, run the installer again inside the container:
+
+```sh
+pct exec <ctid> -- sh -c 'curl -fsSL https://downloads.guidelane.io/library/install.sh | sh'
+```
+
+The installer replaces the server, restarts the service, and doesn't change the data folder.
+Every device stays connected.
+
+## In a virtual machine
+
+If you prefer to run containers, create a Debian or Ubuntu virtual machine, install Docker, and
+follow [Docker](install-docker.md) with `--network host`, so the server can announce itself on
+your network.
+
+## Backups
+
+Include the container in a Proxmox VE backup job, or back up `/var/lib/guidelane-library`
+inside the container. See [Backups, upgrades and removal](operations.md) for more.
+
+
+<!-- Source: docs/first-start.md -->
+
+# First start
+
+Once the server is running, you manage it from its admin page in a browser. After the first
+start, you don't need a terminal.
+
+## Open the admin page
+
+When the server starts, it prints the address of its admin page. Until an admin password is set,
+it also prints a setup code:
+
+```text
+Guidelane Library is listening on 0.0.0.0:7443.
+The fingerprint of its key is 21D2 D6D7 7436 B4D5 F712 F6CB D9A8 B4D2 150C CF93 573D 6940 7EBB D92F 7D58 6B8A.
+The admin page is at https://192.168.1.20:7443/admin.
+Use this setup code to create the admin password: EQ8H-2GA4-K7QX
+```
+
+The install guide for your platform explains where to find this output. Until a password is set,
+the setup code changes every time the server starts.
+
+Open the address in a browser. The browser warns that the connection is not private, because the
+server uses a self-generated certificate that the browser doesn't trust. To make sure you reached
+your own server, compare the fingerprint in the output with the SHA-256 fingerprint of the
+certificate's public key. In Chrome, the certificate viewer shows it under "Public Key". Then
+continue to the page.
+
+If the server uses a certificate from your company's certificate authority, the page opens
+without a warning. See [Certificates](certificates.md).
+
+## Create the admin password
+
+Enter the setup code and a new password of at least 10 characters. After that, the page asks for
+the password. A sign-in lasts 12 hours.
+
+If you lose the password, stop the server, run `guidelane-library admin-reset` with the server's
+config file, and start the server again. The server then prints a new setup code.
+
+## Name the server and set its address
+
+On the Server tab:
+
+- In "Name", enter the name users see in Guidelane Studio, such as "Acme library".
+- In "Address", enter the host name or IP address that devices use to connect to the server.
+  Leave it empty to use the IP address the server detects. To use a name such as
+  `library.example.com`, create its DNS record first. When you save, the server looks up the name
+  and tells you whether it points to this server.
+
+The server includes this address in every invitation and join link, and sends it to devices that
+find the server on the network. This way, devices can still connect if the server's IP address
+changes. Set the address before any devices join.
+
+## The admin page
+
+The page has three tabs:
+
+- **Devices**: pending join requests, each with a six-digit code. Below them is a list of every
+  connected device, with its license, the last time it connected, and "Disconnect…".
+- **Enrollment codes**: the codes that let many devices join without approval, how many devices
+  joined with each code, when each code expires, and "Revoke…".
+- **Server**: the name and address, the port, whether devices on the network can find the
+  server, its certificate and key fingerprint, the stored guides, and the admin password.
+
+Choose "Invite a device" to create an invitation code and a join link for one device.
+
+Next, [connect the first device](joining-devices.md).
+
+
+<!-- Source: docs/joining-devices.md -->
+
+# Joining devices
+
+Devices join the server from Guidelane Studio, under Settings, then Library. There are five ways
+to join, and you can use any combination of them. To connect many company devices at once, see
+[Rolling out to managed devices](managed-devices.md).
+
+Every device needs a Business license or an active trial to join. See [Licenses](licenses.md).
+
+## Find the server on the network
+
+This is the most common way on an office network.
+
+1. In Guidelane Studio, open Settings, then Library, and choose "Join…" next to "Guidelane
+   Library". Guidelane Studio lists the servers on the network by name.
+2. Choose the server, check the device's name, and choose "Ask to join". Guidelane Studio shows a
+   six-digit code.
+3. On the admin page, the request appears under "Join requests" on the Devices tab, with a code.
+   If the code matches the one on the device, choose "Accept". If it doesn't, choose "Reject".
+
+Matching codes confirm that the device and the admin page show the same request, and that no
+other device on the network answered in the server's place. A request expires after 10 minutes.
+
+## Enter the server's address
+
+If the server's announcement doesn't reach the device, for example over a VPN or when the server
+runs in a container, enter the server's address instead. On the Join page, choose "Other
+server…" and enter the address under "Server address", such as `192.168.1.20` or
+`library.example.com`. The rest of the process is the same as above.
+
+## Use an invitation code
+
+On the admin page, choose "Invite a device" to create a 12-character code, such as
+`K7QX-2M9P-CS3N`. You can also create one on a device that has already joined, by choosing
+"Invite…" next to the server in Settings. On the new device, choose "Join…", choose the server
+or enter its address, enter the code under "Invitation code", and choose "Join". The device joins
+immediately, without a join request.
+
+An invitation code works for one device, once, within 24 hours. Before the device sends the
+code, the server proves that it created the invitation, so no other device on the network can
+pretend to be the server.
+
+You can also create an invitation code from the command line:
+
+```sh
+guidelane-library --config <config file> invite
+```
+
+## Send a join link
+
+Next to each invitation code, the admin page and Guidelane Studio offer a link such as
+`guidelane-studio://join?address=library.example.com%3A7443&code=K7QX-2M9P-CS3N`. Send it by
+email or in a chat message. When the user opens the link, Guidelane Studio opens its Join page
+with the address and the code filled in, and the user chooses "Join". A device never joins just
+because a link was opened.
+
+## Use an enrollment code
+
+On the Enrollment codes tab, choose "New enrollment code…" to create a 16-character code, such as
+`K7QX-2M9P-CS3N-H4TR`. You choose how many devices can join with it and the day it expires.
+These devices join without your approval. Enter the code the same way as an invitation code, or
+add it to managed settings. The page shows the code only once, so copy it right away.
+
+To stop more devices from joining with a code, choose "Revoke…". Devices that already joined
+with it stay connected.
+
+## Disconnect a device
+
+On the Devices tab, choose "Disconnect…" next to the device. The device can no longer connect to
+the server. Users can also disconnect their own device by choosing "Leave" next to the server in
+Settings.
+
+From the command line, you can list the devices and disconnect one:
+
+```sh
+guidelane-library --config <config file> devices
+guidelane-library --config <config file> revoke "Anna's MacBook Pro"
+```
+
+
+<!-- Source: docs/managed-devices.md -->
+
+# Rolling out to managed devices
+
+This guide is for companies that install Guidelane Studio on their devices with device
+management, such as Jamf Pro, Microsoft Intune, Kandji or Group Policy. Once this is set up,
+users who open Guidelane Studio for the first time find it already licensed and connected to the
+company's library. Nobody has to enter anything or approve a request.
+
+## How it works
+
+You need two things: a **deployment key**, which licenses each device, and an **enrollment code**,
+which lets each device join the server. Both go into Guidelane Studio's managed settings, which
+your device management delivers together with the app.
+
+```mermaid
+sequenceDiagram
+    participant MDM as Device management
+    participant Mac as Guidelane Studio on a device
+    participant Licenses as License service
+    participant Library as Guidelane Library
+    MDM->>Mac: Installs the app and its managed settings
+    Note over Mac: The user opens Guidelane Studio
+    Mac->>Licenses: Activates with the deployment key
+    Licenses-->>Mac: A license certificate for this device, using one seat
+    Mac->>Library: Joins with the enrollment code, under the device's name
+    Library-->>Mac: Joined, without approval
+    Note over Mac: The library's guides appear
+```
+
+The deployment key and the enrollment code are separate on purpose. The license is between your
+company and Guidelane, and the server belongs to you. The server never sees the deployment key,
+and the license service never sees your server or its guides.
+
+## 1. Buy seats
+
+Buy Business seats at `https://studio.guidelane.io/buy/business`. The purchase creates your
+organization in the license portal at `https://studio.guidelane.io/license`. To sign in, use the
+email address you paid with and the code sent to it. With a deployment key, one seat covers one
+device. With a seat assigned by email, one seat covers one user on up to 3 of their devices.
+
+## 2. Create a deployment key
+
+In the license portal, open the Managed devices tab and choose "Create deployment key". The
+portal shows the key only once, such as `GLS-7KQ4-M2XD-9PRT-HV3B`, so copy it right away.
+
+Each device the key activates uses one free seat. If no seat is free, the next device stays
+unlicensed until you buy more seats or free one up. The Managed devices tab lists every device the
+key activated. To free a device's seat, choose "Remove…".
+
+## 3. Create an enrollment code
+
+On the server's admin page, open the Enrollment codes tab and choose "New enrollment code…".
+Choose how many devices can join with the code and the day it expires. The page shows the code
+only once, such as `K7QX-2M9P-CS3N-H4TR`.
+
+## 4. Create the settings file
+
+Next to the new enrollment code, the admin page offers two files that contain the server's
+address and the code. Choose "Download for macOS" to save a configuration profile
+(`.mobileconfig`), or "Download for Windows" to save a registry file (`.reg`).
+
+To include the deployment key in the files, paste it under "Deployment key (optional)" before
+you download them. Your browser adds the key to the file, and the key is never sent to the
+server.
+
+## 5. Deploy the app and the settings
+
+**macOS**: Upload the configuration profile to your device management and scope it to the same
+devices as the Guidelane Studio app. In Jamf Pro, upload it as a configuration profile. In
+Microsoft Intune, add it as a custom configuration profile for macOS. In Kandji, add it as a
+custom profile. The profile's preference domain is `io.guidelane.studio`.
+
+**Windows**: Set the values under `HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Guidelane\Studio`. You
+can import the registry file with `reg import`, set the values with Group Policy Preferences, or
+set them with a script from your device management. Guidelane Studio also reads the same values
+under `HKEY_CURRENT_USER`, for policies set per user.
+
+## 6. What users see
+
+When a user opens Guidelane Studio for the first time:
+
+- Settings shows the license as the organization's, without a "Deactivate" option.
+- The server appears under Library as the organization's, without a "Leave" option.
+- The device joins under its own name. If another device already has that name, a number is
+  added, such as "MacBook Pro (2)".
+
+The admin page lists every device that joined, and the license portal lists every device the
+deployment key activated.
+
+## Settings reference
+
+| Setting | Description |
+|---|---|
+| `LibraryAddress` | The server to join, such as `library.example.com` or `library.example.com:7443`. |
+| `LibraryEnrollmentCode` | An enrollment code. With it, the device joins immediately. Without it, Guidelane Studio sends a join request, which waits under "Join requests" on the admin page. |
+| `LibraryFingerprint` | The fingerprint of the server's key, from the Server tab of the admin page. Guidelane Studio then only joins a server with that key. |
+| `LicenseKey` | The deployment key. It activates the device the first time Guidelane Studio opens. |
+
+All settings are optional. A profile with only `LicenseKey` licenses devices that join a server in
+another way. A profile with only `LibraryAddress` and `LibraryEnrollmentCode` connects devices
+that already have a license.
+
+Guidelane Studio only reads these values when your device management sets them, so users can't
+override them on their device.
+
+A configuration profile written by hand looks like this. Generate your own two UUIDs with
+`uuidgen`.
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>PayloadContent</key>
+  <array>
+    <dict>
+      <key>PayloadType</key>
+      <string>io.guidelane.studio</string>
+      <key>PayloadIdentifier</key>
+      <string>com.example.guidelane-studio.settings</string>
+      <key>PayloadUUID</key>
+      <string>2F6B1C9E-6D4A-4C55-9E0B-4B8E5A4F7D21</string>
+      <key>PayloadVersion</key>
+      <integer>1</integer>
+      <key>LibraryAddress</key>
+      <string>library.example.com</string>
+      <key>LibraryEnrollmentCode</key>
+      <string>K7QX-2M9P-CS3N-H4TR</string>
+      <key>LicenseKey</key>
+      <string>GLS-7KQ4-M2XD-9PRT-HV3B</string>
+    </dict>
+  </array>
+  <key>PayloadDisplayName</key>
+  <string>Guidelane Studio</string>
+  <key>PayloadIdentifier</key>
+  <string>com.example.guidelane-studio</string>
+  <key>PayloadType</key>
+  <string>Configuration</string>
+  <key>PayloadUUID</key>
+  <string>9A3E7C52-1B8D-4F60-A2C4-7E5D3B1F9C08</string>
+  <key>PayloadVersion</key>
+  <integer>1</integer>
+</dict>
+</plist>
+```
+
+The same settings as a registry file:
+
+```reg
+Windows Registry Editor Version 5.00
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Guidelane\Studio]
+"LibraryAddress"="library.example.com"
+"LibraryEnrollmentCode"="K7QX-2M9P-CS3N-H4TR"
+"LicenseKey"="GLS-7KQ4-M2XD-9PRT-HV3B"
+```
+
+## Replacing devices and changing keys
+
+- **A device is replaced or retired**: first remove it from the configuration profile's scope in
+  your device management. Then remove it under Managed devices in the license portal to free its
+  seat, and disconnect it on the Devices tab of the admin page so it can no longer connect to the
+  server. A removed device loses its license the next time it goes online. As long as the profile
+  still applies to the device, Guidelane Studio activates it again with the deployment key the
+  next time it opens, and the device uses a seat again.
+- **The deployment key is leaked**: choose "Create a new key…" under Managed devices. Devices
+  that are already activated keep working. Add the new key to the profile for devices you add
+  later.
+- **The enrollment code is leaked or used up**: choose "Revoke…" on the Enrollment codes tab,
+  create a new code and update the profile. Devices that joined with the old code stay connected.
+
+## Unmanaged devices
+
+Users on devices you don't manage get their own seat. In the license portal, open the Users tab,
+enter the user's email address, and choose "Give a seat". The user receives a key by email that
+works on up to 3 of their devices. They can join the server by finding it on the network, by
+entering its address, or with a join link from "Invite a device" on the admin page.
+
+## Who can read the settings
+
+Anyone who uses a managed device can read its managed settings, including the enrollment code and
+the deployment key. Both have limits that you set. An enrollment code only lets as many devices
+join as you allowed, until the day you chose, and you can revoke it. A deployment key only
+activates as many devices as you have free seats, and you can replace it.
+
+
+<!-- Source: docs/licenses.md -->
+
+# Licenses
+
+The server itself doesn't need a license, but every device that uses it does. Guidelane Library
+is part of the Guidelane Studio Business plan.
+
+| License on the device | Can it use the server? |
+|---|---|
+| A Business license, from a seat or a deployment key | Yes. |
+| An active trial | Yes. Every trial includes all features, including the server. |
+| A Personal license | No. Guidelane Studio shows "Guidelane Library needs a Business license." and offers to buy one. |
+| An expired trial, or an expired or revoked license | No. |
+
+## How the server checks licenses
+
+Each device sends the server its license certificate when it joins, whenever its license
+changes, and every hour. The server verifies the certificate's signature with the same keys that
+Guidelane Studio uses, and checks that the certificate was issued for that device. A device can't
+claim a license it doesn't have. The server doesn't need an internet connection for this.
+
+A device without a license that includes the server can't join. If a connected device loses its
+license, for example when its trial expires, it stays on the Devices tab of the admin page. The
+server refuses all requests from that device until it has a Business license again, and
+Guidelane Studio hides the server's guides until then. Guides stored on the device itself stay
+there. The user can still view them, export them, and back them up as .gdl files.
+
+The Devices tab of the admin page shows who each device's license belongs to, or how many days
+are left in its trial.
+
+## Seats
+
+Business licenses are sold per seat, in the license portal at
+`https://studio.guidelane.io/license`. You can use a seat in two ways:
+
+- **Assign it to a user**: on the portal's Users tab, enter the user's email address and choose
+  "Give a seat". The user receives their own license key by email. The key works on up to 3 of
+  their devices. Choose "Reassign…" to move the seat to another user, or "Remove…" to take it
+  back. The key then stops working, and the user's devices lose the license the next time they
+  go online.
+- **Use a deployment key**: one key for all the devices you manage, which you add to their
+  managed settings. Each device the key activates uses one seat. See
+  [Rolling out to managed devices](managed-devices.md).
+
+On the portal's Admins tab, you can add other users who manage the seats. On the Billing tab, you
+can see your purchases and buy more seats.
+
+## Devices without internet access
+
+You can activate Guidelane Studio without a network connection. On the device, open Settings,
+then License, and choose "Activate without a network". Guidelane Studio shows a request code.
+Enter that code in the license portal on another device, then copy the certificate file the
+portal gives you to the offline device.
+
+
+<!-- Source: docs/networking.md -->
+
+# Networking
+
+## Ports
+
+Devices and the admin page connect to the server on TCP port 7443. Allow this port through the
+host's firewall, and through your VPN for users who work remotely. The Windows service adds its
+own firewall rule. On Linux and macOS, you need to add the rule yourself.
+
+To use a different port, set `listen` in the config file, such as `listen = "0.0.0.0:8443"`, and
+restart the server. See [Configuration and commands](configuration.md).
+
+By default, the server listens on all of the host's network addresses. To limit it to one
+network, set its address on that network, such as `listen = "192.168.1.20:7443"`.
+
+## Finding the server with mDNS
+
+The server announces itself on the local network over mDNS (multicast DNS, UDP port 5353) as
+`_guidelane-lib._tcp`, under its name. Guidelane Studio lists the servers it finds on its Join
+page.
+
+mDNS only works within a local network segment. It doesn't pass through:
+
+- routers between subnets, unless they relay mDNS
+- a VPN
+- Docker's own networks, Docker Desktop on macOS and Windows, or a Kubernetes pod network
+
+This is not a problem, because the announcement is only a convenience. Devices that don't see it
+can join with the server's address, a join link or managed settings. The Server tab of the admin
+page shows whether the announcement is working.
+
+Devices don't trust a server because of its announcement. A device verifies the server when it
+joins.
+
+## Host name
+
+Devices connect to the server by its IP address unless you give the server a host name. To use a
+name such as `library.example.com`:
+
+1. In your company's DNS, create a record for the name that points to the server's host. On a
+   single network, the host's `.local` name also works.
+2. On the Server tab of the admin page, enter the name under "Address" and save. The server looks
+   up the name and tells you whether it points to this server.
+
+Devices can get different DNS results than the server, so the server saves the name even if the
+check fails. The server includes the name in every invitation and join link, and sends it to
+devices that find the server on the network.
+
+The name doesn't need a certificate. Guidelane Studio verifies the server by its key, whatever
+name it uses to connect. If you use a certificate from your company's certificate authority, it
+must include the name. See [Certificates](certificates.md).
+
+## Load balancers and proxies
+
+The server handles TLS itself, and devices verify its key. Anything in front of the server must
+pass the TLS connection through unchanged: a plain TCP load balancer, port forwarding or TLS
+passthrough. A reverse proxy that terminates TLS and opens a new connection to the server
+doesn't work, because devices would see the proxy's key instead of the server's.
+
+## The internet
+
+Never expose the server to the internet. The server has no user accounts, and every connected
+device can read, replace and delete every guide. Keep it on your network, and give remote users
+access through your VPN.
+
+
+<!-- Source: docs/certificates.md -->
+
+# Certificates
+
+## The server's self-generated certificate
+
+When the server is set up for the first time, it generates its own certificate and private key
+and stores them in the `tls` folder inside its data folder. This is the default, and you don't
+need to do anything.
+
+Guidelane Studio trusts this certificate by its key. When a device joins, it verifies the key
+with the six-digit code, an invitation code or an enrollment code, and stores the key's
+fingerprint. After that, it only accepts that key, whatever name it uses to connect and whatever
+dates the certificate has.
+
+Browsers don't trust this certificate, so they show a warning when you open the admin page.
+Compare the fingerprint the server prints with the SHA-256 fingerprint of the certificate's
+public key, then continue.
+
+## A certificate from your company's certificate authority
+
+If you use a certificate from your company's certificate authority, the admin page opens without
+a warning, and you can renew or replace the certificate like any other.
+
+1. Have your certificate authority issue a certificate for the server's name, such as
+   `library.example.com`.
+2. Save the certificate (with its chain) and its private key as PEM files in a location the
+   server's user can read.
+3. Set `certificate` and `key` in the config file to these files, and restart the server.
+
+```toml
+certificate = "/etc/guidelane-library/library.example.com.pem"
+key = "/etc/guidelane-library/library.example.com-key.pem"
+```
+
+On Kubernetes, give the chart a TLS Secret instead. See [Kubernetes](install-kubernetes.md).
+
+For macOS to trust the certificate, it must:
+
+- include the server's name in its subject alternative names
+- include server authentication in its extended key usage
+- be valid for no more than 825 days
+
+The devices that run Guidelane Studio must trust your certificate authority. Company-managed
+devices usually do already. The Server tab shows which certificate authority issued the
+certificate and when it expires.
+
+## What happens to connected devices
+
+When a device joins, its OS may already trust the server's certificate for the address the
+device uses. In that case, the device verifies the certificate the same way a browser does: its
+certificate authority, its dates and its name. You can renew the certificate, or issue a new one
+with a new key, and these devices keep working.
+
+A device that joined while the server used its self-generated certificate verifies that
+certificate's key. When you switch to a certificate from your company's certificate authority:
+
+- If the new certificate uses the same key, nothing changes for any device. Have your
+  certificate authority issue it for the key the server already has, `tls/key.pem` in its data
+  folder.
+- If it uses a new key, devices that trust your certificate authority switch to verifying the new
+  certificate the same way a browser does, unless their managed settings pin the server's key
+  with `LibraryFingerprint`.
+- All other devices need to leave and join again.
+
+## The key's fingerprint
+
+The fingerprint is the SHA-256 hash of the certificate's public key (its SubjectPublicKeyInfo),
+shown as sixteen groups of four characters. A certificate renewed with the same key keeps the
+same fingerprint. The Server tab shows the fingerprint, and the `init` and `run` commands print
+it.
+
+
+<!-- Source: docs/configuration.md -->
+
+# Configuration and commands
+
+## The config file
+
+The server reads one config file, `library.toml`, which is created during setup:
+
+```toml
+listen = "0.0.0.0:7443"
+data = "."
+certificate = "./tls/certificate.pem"
+key = "./tls/key.pem"
+```
+
+| Setting | Description |
+|---|---|
+| `listen` | The IP address and port the server listens on. `0.0.0.0` means all of the host's IPv4 addresses. |
+| `data` | The data folder. |
+| `certificate` | The server's certificate in PEM format, with its chain. |
+| `key` | The certificate's private key in PEM format. |
+
+Relative paths are resolved from the folder that contains the config file. Restart the server
+after you change the file.
+
+The location of the config file depends on how you installed the server:
+
+| Install | Config file |
+|---|---|
+| Docker | `/data/library.toml` in the volume |
+| Kubernetes | `/data/library.toml` on the volume, or the chart's own file when you set `tls.secretName` |
+| Linux and macOS installer | `/var/lib/guidelane-library/library.toml` |
+| Homebrew | `$(brew --prefix)/var/guidelane-library/library.toml` |
+| Windows service | `C:\ProgramData\Guidelane\Library\library.toml` |
+
+The server's name, its address and the admin password are not in the config file. You set them
+on the admin page, and the server stores them in `server.json` in the data folder.
+
+## Commands
+
+If the config file is not `library.toml` in the current folder, pass `--config <file>` to every
+command.
+
+| Command | Description |
+|---|---|
+| `init [--listen <address>] [--data <folder>] [--name <name>]` | Creates the config file, the data folder and the server's certificate. It never overwrites anything, and stops if any of them already exists. |
+| `run` | Starts the server. It keeps running until it is stopped. |
+| `run --init [--listen …] [--data …] [--name …]` | If there is no config file yet, sets up the server like `init` and then starts it. If there is one, starts the server with it. The image, the chart and Homebrew use this command. |
+| `health` | Checks that the server is running and responds with its own key. Exits with 0 if it does. |
+| `invite` | Creates an invitation code for one device, valid for 24 hours. |
+| `devices` | Lists the connected devices. |
+| `revoke <name>` | Disconnects a device. Put the name in quotes if it contains spaces. |
+| `admin-reset` | Removes the admin password. The server prints a new setup code the next time it starts. |
+| `service install` | Windows only: installs or upgrades the server as the "Guidelane Library" service. |
+| `service uninstall` | Windows only: removes the service. |
+
+Run commands as the server's user, so that the server can still read the files they create.
+
+## Installer options
+
+```sh
+curl -fsSL https://downloads.guidelane.io/library/install.sh | sudo sh -s -- <options>
+```
+
+| Option | Description |
+|---|---|
+| `--name <name>` | The server's name, used when the server is first set up. |
+| `--version <x.y.z>` | Installs this version instead of the latest one. |
+| `--dry-run` | Downloads and verifies the server and shows what the installer would change, without changing anything. |
+| `--uninstall` | Removes the service and the binary, and keeps the data folder. |
+| `--purge` | With `--uninstall`, also removes the data folder and the server's user. |
+
+To download from a different location, such as an internal mirror of
+`https://downloads.guidelane.io/library/`, set `GUIDELANE_DOWNLOADS_URL`.
+
+## Contents of the data folder
+
+```text
+guides/<id>.gdl     one file per guide, as the device uploaded it
+index.json          the ID, title, step count, time, ETag and cover hash of each guide
+devices.json        each device's name, when it joined, the SHA-256 hash of its token, and
+                    the license certificate it last reported
+pairing.json        the unused invitation and enrollment codes, as hashes
+server.json         the server's name, its address, and the hash of the admin password
+staging/            uploads that are still arriving or being checked
+quarantine/         guide files that failed their checks when the index was rebuilt
+tls/                the server's self-generated certificate and its private key
+```
+
+The server can always rebuild `index.json` from the guide files. It does this at startup if the
+file is missing, can't be read, or doesn't match the `guides` folder.
+
+Only run one server per data folder.
+
+
+<!-- Source: docs/operations.md -->
+
+# Backups, upgrades and removal
+
+## Back up
+
+The server stores all of its data in one folder: the guides, the connected devices, the
+enrollment codes, the server's name, the admin password and the server's private key. To back up
+the library, back up that folder.
+
+The server never edits a file in place. It writes a new copy next to the old one, flushes it to
+disk, and then renames it over the old one. A backup taken while the server is running therefore
+never contains a half-written file. For a backup that is consistent across all files, stop the
+server, copy the folder and start it again, or take a snapshot of the volume.
+
+| Install | Data folder |
+|---|---|
+| Docker | the volume mounted at `/data` |
+| Kubernetes | the `library` folder on the StatefulSet's volume |
+| Linux and macOS installer | `/var/lib/guidelane-library` |
+| Homebrew | `$(brew --prefix)/var/guidelane-library` |
+| Windows service | `C:\ProgramData\Guidelane\Library` |
+| Proxmox VE container | `/var/lib/guidelane-library` in the container, or the container's backup |
+
+The `tls` folder contains the server's private key, so protect the backup as well as you protect
+the server.
+
+## Restore
+
+Stop the server, restore the data folder, and start the server again. If you restore the server
+with its original key, every connected device stays connected. If the server gets a new key,
+every device needs to join again.
+
+To move the server to another host, install it there, stop it, replace its data folder with the
+old one, and start it. If the new host has a different address, enter it on the Server tab under
+"Address". Devices that connect by DNS name keep working once the name points to the new host.
+
+## Upgrade
+
+Upgrading keeps the data folder, and every device stays connected.
+
+| Install | Upgrade |
+|---|---|
+| Docker | Pull the new image with `docker pull`, then recreate the container with the same volume. |
+| Docker Compose | `docker compose pull`, then `docker compose up -d`. |
+| Kubernetes | `helm upgrade` with the new chart version. |
+| Linux and macOS installer | Run the installer again. |
+| Homebrew | `brew upgrade guidelane-library`, then restart the service. |
+| Windows | Run `service install` from the new version. |
+
+## Pin a version
+
+To control when you upgrade, specify a version everywhere:
+
+- Docker: `ghcr.io/guidelane-io/guidelane-library:1.0.1` instead of `latest`.
+- Kubernetes: `helm install … --version 1.0.1`.
+- The installer: `--version 1.0.1`.
+
+The files for each release and their checksums are at
+`https://downloads.guidelane.io/library/<version>/`. A published version is never changed. The
+download server keeps the three most recent versions, so the installer can only install those.
+Every version of the container image and the Helm chart stays available in the registry.
+
+## Health check
+
+`guidelane-library health` connects to the server's port and checks that the server responds
+with its own key. It exits with 0 if it does, so you can use it with monitoring tools:
+
+```sh
+guidelane-library --config /var/lib/guidelane-library/library.toml health
+```
+
+The Docker image uses it as its health check, and the Helm chart uses it for its probes.
+
+## Logs
+
+The server writes one line per request to stderr, with the method, the route pattern, the status
+and the duration, such as `PUT /v1/guides/{id} 201 38ms`. It never logs a guide's ID or title, a
+device's token, or the contents of a file.
+
+| Install | Log |
+|---|---|
+| Docker | `docker logs guidelane-library` |
+| Kubernetes | `kubectl logs statefulset/<release>-guidelane-library` |
+| Linux | `journalctl -u guidelane-library` |
+| macOS installer | `/var/log/guidelane-library.log` |
+| Homebrew | `$(brew --prefix)/var/log/guidelane-library.log` |
+| Windows | `C:\ProgramData\Guidelane\Library\library.log` |
+
+## Remove
+
+| Install | Remove |
+|---|---|
+| Docker | `docker rm -f guidelane-library`, then `docker volume rm guidelane-library` to delete the guides. |
+| Kubernetes | `helm uninstall <release>`. The volume stays until you delete its PersistentVolumeClaim. |
+| Linux and macOS installer | Run the installer with `--uninstall`. Add `--purge` to delete the data folder. |
+| Homebrew | `brew services stop`, `brew uninstall`, then delete the data folder. |
+| Windows | `service uninstall`, then delete `C:\ProgramData\Guidelane\Library`. |
+
+
+<!-- Source: docs/security.md -->
+
+# Security
+
+## Before you start
+
+- Keep the server on your own network, behind your router or firewall, and give remote users
+  access through your VPN. Never expose it to the internet.
+- The server has no user accounts and no roles. Every connected device can read, replace and
+  delete every guide, so control which devices join.
+- The server stores guides unencrypted. Keep the data folder on an encrypted disk.
+
+## Connections
+
+- Connections use TLS 1.3 only.
+- A device verifies the server by its key's fingerprint, which the device stores when it joins.
+  If the server has a certificate from a certificate authority the OS trusts, the device verifies
+  the certificate against the OS's trusted certificate authorities instead. See
+  [Certificates](certificates.md).
+- When a device asks to join, it commits to a random value before it receives the server's, and
+  the server chooses its own value before it receives the device's. The six-digit code is derived
+  from both values. An attacker in between with a different certificate has a one-in-a-million
+  chance per request of producing matching codes, so you would reject the request.
+- Before a device sends an invitation or enrollment code, the server proves that it knows the
+  code, with a proof tied to its own key. This way, no other device on the network can collect
+  codes.
+
+## Codes and tokens
+
+- Each device receives a token of 256 random bits, once. The server stores only its SHA-256 hash
+  and compares hashes in constant time. Invitation and enrollment codes are stored and compared
+  the same way.
+- An enrollment code has about 78 bits of randomness. It only lets in as many devices as you
+  allowed, until the day you chose. Join attempts are rate-limited per IP address.
+- The admin password is stored as a PBKDF2-HMAC-SHA256 hash with its own salt, and sign-in
+  attempts are rate-limited per IP address. A sign-in lasts 12 hours.
+- The admin page only runs its own scripts, and it refuses changes that don't come from the page
+  itself.
+
+## Licenses
+
+The server checks each device's license certificate offline, with the same public keys that
+Guidelane Studio uses, and checks that the certificate was issued for that device. The server
+never contacts the license service, and the license service doesn't know your server exists.
+
+## Files
+
+- On Linux and macOS, only the server's user can open the data folder and its subfolders
+  (`0700`) or read its files (`0600`).
+- On Windows, `service install` restricts the data folder to the service, administrators and the
+  SYSTEM account.
+- The server never logs a guide's ID or title, a token, or the contents of a file.
+
+## Downloads
+
+The SHA-256 checksum of each release package is listed in
+`https://downloads.guidelane.io/library/<version>/SHA256SUMS` and in
+`https://downloads.guidelane.io/library/latest.json`. The installer verifies the download against
+them before it installs anything. To verify a package yourself:
+
+```sh
+sha256sum --check --ignore-missing SHA256SUMS
+```
+
+The image digest for each version is shown on the image's page in the GitHub Container Registry.
+
+## Reporting a vulnerability
+
+Report security problems to support@guidelane.io, not in a public issue.
+
+
+<!-- Source: docs/troubleshooting.md -->
+
+# Troubleshooting
+
+## Guidelane Studio doesn't list the server
+
+The server's mDNS announcement only reaches its own network segment. It doesn't pass through
+routers, VPNs, Docker's own networks or Kubernetes pod networks. Join with the server's address
+instead: on the Join page, choose "Other server…". [Networking](networking.md) explains where mDNS
+works.
+
+The Server tab of the admin page shows whether devices on the network can find the server. If
+they can't, check that UDP port 5353 is allowed on the server's host.
+
+## A device can't connect to the server
+
+- Check that the server is running: `guidelane-library --config <config file> health`.
+- Check that TCP port 7443 is open in the host's firewall and on the VPN.
+- On the device, open `https://<address>:7443/admin` in a browser. If the page doesn't load, the
+  problem is the network, not Guidelane Studio.
+- If the server's address changed, enter the new one on the Server tab under "Address", or give
+  the server a DNS name that always points to its current address.
+
+## "Guidelane Library needs a Business license"
+
+The device has a Personal license, or its trial or license has expired. The server refuses the
+device until it has a Business license. See [Licenses](licenses.md).
+
+## "Guidelane Studio can’t confirm this is the same server you joined"
+
+The server presents a different key from the one the device stored when it joined. This happens
+when the server was set up again with a new certificate, restored without its `tls` folder, or
+given a new certificate with a new key. The user chooses "Leave" and then joins again. To avoid
+this for everyone, keep the server's key. See [Certificates](certificates.md).
+
+## The join request doesn't appear on the admin page
+
+A request expires after 10 minutes, and the server discards all requests when it restarts. Ask
+the user to choose "Ask to join" again. If the device connected to a different server at that
+address, the six-digit codes won't match, so reject that request.
+
+## "This Mac tried too many times" or "This PC tried too many times"
+
+The server limits join and sign-in attempts per IP address. Wait a minute and try again. On
+Kubernetes, keep `service.externalTrafficPolicy: Local` so that the server sees each device's own
+IP address instead of the node's.
+
+## The admin password is lost
+
+Stop the server, run `guidelane-library --config <config file> admin-reset` as the server's user,
+and start the server again. It prints a new setup code. Devices stay connected.
+
+## The service doesn't start
+
+Check its log (see [Backups, upgrades and removal](operations.md#logs)). These are the most
+common causes:
+
+- **"The config file at … could not be used"**: the file contains an error, or the server's user
+  can't read it.
+- **"Nothing was made, because the data folder could not be made (permission denied)"**: the
+  server's user doesn't own the data folder. With Docker and a folder on the host, run
+  `chown 65532:65532` on that folder.
+- **Address already in use**: another program is using port 7443. Stop it, or set a different
+  port with `listen` in the config file.
+- **In a Proxmox VE container, systemd reports `status=226/NAMESPACE`**: turn on the container's
+  "Nesting" feature under Options, then Features, and restart the container.
+
+## Still having problems?
+
+Open an issue in this repository with your platform, the server's version (shown under the
+server's name on the admin page) and the log lines around the problem. Don't include codes, keys
+or passwords.

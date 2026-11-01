@@ -71,6 +71,13 @@ The files for each release and their SHA-256 checksums are at
 recent versions. Every version of the container image and the Helm chart stays available in the
 registry.
 
+## Using an AI assistant
+
+[`llms.txt`](llms.txt) is an index of this documentation for AI assistants, and
+[`llms-full.txt`](llms-full.txt) contains all of it in one file. [`AGENTS.md`](AGENTS.md) gives an
+agent that helps you install or run the server the key facts and the rules it must follow, such as
+never exposing the server to the internet.
+
 ## Support
 
 Open an issue in this repository for any problems with the documentation, the installers or the
