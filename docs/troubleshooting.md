@@ -14,6 +14,8 @@ they can't, check that UDP port 5353 is allowed on the server's host.
 
 - Check that the server is running: `guidelane-library --config <config file> health`.
 - Check that TCP port 7443 is open in the host's firewall and on the VPN.
+- Over a VPN, check that the remote network doesn't use the same address range as the server's
+  network. See [VPNs](networking.md#vpns).
 - On the device, open `https://<address>:7443/admin` in a browser. If the page doesn't load, the
   problem is the network, not Guidelane Studio.
 - If the server's address changed, enter the new one on the Server tab under "Address", or give

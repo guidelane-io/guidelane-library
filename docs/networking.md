@@ -56,6 +56,28 @@ pass the TLS connection through unchanged: a plain TCP load balancer, port forwa
 passthrough. A reverse proxy that terminates TLS and opens a new connection to the server
 doesn't work, because devices would see the proxy's key instead of the server's.
 
+## VPNs
+
+Users who work remotely connect to the server through your VPN. The VPN must route the server's
+address into the tunnel. Guidelane Studio uses the address from the Server tab of the admin page,
+so use an IP address or a DNS name that devices can also resolve over the VPN. When the tunnel
+comes up, Guidelane Studio reconnects within about 30 seconds.
+
+A common problem is a remote network that uses the same address range as your office network.
+Many home and ISP routers use `192.168.0.x`, `192.168.1.x` or `192.168.100.x`. If the remote
+network has the same range, the device sends traffic for the server to the local network instead
+of into the tunnel, even when the VPN routes all traffic (`0.0.0.0/0`). To check, run
+`route -n get <server address>` on a Mac or `Find-NetRoute -RemoteIPAddress <server address>` in
+PowerShell. If the interface shown is the Wi-Fi or Ethernet adapter instead of the VPN, the ranges
+overlap.
+
+To fix this, add a route for the server's address alone (a `/32` route, such as
+`192.168.1.20/32`) to the routes your VPN sends through the tunnel. A route for a single address
+is more specific than any local network, so traffic to the server always goes into the tunnel.
+Most VPNs let you add this route in the client's configuration or push it to clients from the VPN
+server. In the long run, an office network in a less common range, such as `10.42.0.0/24`, avoids
+the overlap for every service.
+
 ## The internet
 
 Never expose the server to the internet. The server has no user accounts, and every connected
