@@ -95,9 +95,9 @@ With `tls.secretName`, the chart gives the server a config file that points to t
 | `service.annotations` | `{}` | Annotations for your load balancer, such as MetalLB's address pool. |
 | `hostNetwork` | `false` | Runs the pod on its node's network, so the server can announce itself over mDNS. |
 | `tls.secretName` | empty | A Secret of type `kubernetes.io/tls` with your company's certificate. |
-| `persistence.size` | `5Gi` | The size of the volume for the guides. |
+| `persistence.size` | `5Gi` | The size of the volume for the guides and documents. |
 | `persistence.storageClass` | the cluster's default | The storage class of the volume. |
-| `resources` | 128 Mi requested, 1 Gi limit | Memory and CPU. The server keeps up to two uploads in memory while it checks them. |
+| `resources` | 128 Mi requested, 1 Gi limit | Memory and CPU. The server keeps up to two guide uploads in memory while it checks them. |
 | `nodeSelector`, `tolerations`, `affinity` | empty | Where the pod runs. |
 
 ## Without Helm

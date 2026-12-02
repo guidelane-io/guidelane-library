@@ -14,11 +14,17 @@ machine, a NAS that runs containers, a Kubernetes cluster or a spare Mac.
 
 The server uses very few resources. When nobody is saving guides, it uses a few megabytes of
 memory and no CPU, so one core and 512 MB of memory are enough. Memory use goes up while devices
-upload guides: the server checks up to two uploads at a time and keeps each one in memory while
-it checks it. Add enough memory for your two largest guides.
+upload guides: the server checks up to two uploads at a time and holds each one in memory while
+it checks it. Add enough memory for your two largest guides. Documents don't add to this, because
+the server writes each document to disk as it arrives and reads only its first bytes.
 
 Plan disk space for your guides. Each step with its screenshot takes about 70 KB, so a guide with
 20 steps takes about 1.5 MB.
+
+Plan disk space for documents too. Each document takes as much space as its file, which can be up
+to 100 MB. While a guide or document is uploading, the server also needs free space for it in the
+data folder. The "Guides" line under "Storage" on the Server tab of the admin page counts guides
+only.
 
 ## The network
 

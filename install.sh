@@ -55,7 +55,7 @@ usage() {
 	say ""
 	say "Installs Guidelane Library as a service, or upgrades the one installed."
 	say "--version installs that version rather than the latest."
-	say "--uninstall removes the service and the binary and keeps the data folder."
+	say "--uninstall removes the service and the binary but retains the data folder."
 	say "--purge also removes the data folder and the system user."
 	say "--dry-run says what the installer would change, without changing anything."
 }

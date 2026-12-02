@@ -64,6 +64,6 @@ certificate's key. When you switch to a certificate from your company's certific
 ## The key's fingerprint
 
 The fingerprint is the SHA-256 hash of the certificate's public key (its SubjectPublicKeyInfo),
-shown as sixteen groups of four characters. A certificate renewed with the same key keeps the
+shown as sixteen groups of four characters. A certificate renewed with the same key holds the
 same fingerprint. The Server tab shows the fingerprint, and the `init` and `run` commands print
 it.

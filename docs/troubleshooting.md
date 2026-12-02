@@ -33,6 +33,28 @@ when the server was set up again with a new certificate, restored without its `t
 given a new certificate with a new key. The user chooses "Leave" and then joins again. To avoid
 this for everyone, keep the server's key. See [Certificates](certificates.md).
 
+## Documents don't appear on a device
+
+On the device, open Settings, then Sage. The device downloads the library's documents only while
+"Model" isn't set to "Off" and "Document Intelligence" is on. Sage needs a Business license or an
+active trial.
+
+If the server's disk is full, the log shows `PUT /v1/documents/{id} 500` when a device tries to
+upload a document. Free some space. Devices try again by themselves, after a minute at first and
+then at longer intervals, up to an hour apart.
+
+## "Update the Library server to keep documents in it."
+
+The server runs a version from before documents. [Upgrade](operations.md#upgrade) it to version
+1.1.0 or later. Until then, users can't add documents to the server's library.
+
+## "The Library server didn't accept this file, so it's only on this Mac."
+
+On Windows, the message says "this PC" instead of "this Mac". The server keeps a document
+only if it is 100 MB or smaller, its name ends with a supported file extension, and its first
+bytes match that file type. For example, a file whose name ends with `.pdf` must be a PDF. The
+document stays on the device that added it.
+
 ## The join request doesn't appear on the admin page
 
 A request expires after 10 minutes, and the server discards all requests when it restarts. Ask
@@ -62,6 +84,17 @@ common causes:
   `chown 65532:65532` on that folder.
 - **Address already in use**: another program is using port 7443. Stop it, or set a different
   port with `listen` in the config file.
+- **"documents/documents.json in the data folder cannot be read"** or **"documents/documents.json
+  in the data folder is missing, but the documents folder holds documents"**: the list of
+  documents is damaged or missing, for example after an incomplete restore. Restore the whole
+  `documents` folder, including `documents.json`, from the same backup as the rest of the data
+  folder. Never delete the file or the folder to get the server to start. Guidelane Studio devices
+  delete their copy of every document the server stops listing. See
+  [Restore](operations.md#restore).
+- **"the documents folder in the data folder could not be opened (permission denied)"**: the
+  server's user doesn't own the `documents` folder, for example after another user restored it.
+  Make the server's user the owner of the folder and its files again, for example with
+  `chown -R`.
 - **In a Proxmox VE container, systemd reports `status=226/NAMESPACE`**: turn on the container's
   "Nesting" feature under Options, then Features, and restart the container.
 

@@ -5,8 +5,8 @@
 - Keep the server on your own network, behind your router or firewall, and give remote users
   access through your VPN. Never expose it to the internet.
 - The server has no user accounts and no roles. Every connected device can read, replace and
-  delete every guide, so control which devices join.
-- The server stores guides unencrypted. Keep the data folder on an encrypted disk.
+  delete every guide and document, so control which devices join.
+- The server stores guides and documents unencrypted. Keep the data folder on an encrypted disk.
 
 ## Connections
 
@@ -47,7 +47,13 @@ never contacts the license service, and the license service doesn't know your se
   (`0700`) or read its files (`0600`).
 - On Windows, `service install` restricts the data folder to the service, administrators and the
   SYSTEM account.
-- The server never logs a guide's ID or title, a token, or the contents of a file.
+- The server never logs a guide's ID or title, a document's ID or name, a token, or the contents
+  of a file.
+- The server checks that a document's first bytes match its file type, and reads nothing else of
+  it. It doesn't scan documents for malware. Guidelane Studio marks each document it downloads
+  from the server as downloaded from the internet, as a browser does.
+- Sage reads documents on each Guidelane Studio device and stores its search index there. The
+  server holds no index of their contents.
 
 ## Downloads
 

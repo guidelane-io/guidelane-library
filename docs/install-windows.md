@@ -53,7 +53,7 @@ the service, and doesn't change the data.
 & "C:\Program Files\Guidelane\Library\guidelane-library.exe" service uninstall
 ```
 
-This stops and removes the service, its firewall rule and the program, and keeps
+This stops and removes the service, its firewall rule and the program, but retains
 `C:\ProgramData\Guidelane\Library`. A program can't delete itself while it's running, so the
 program and its folder are deleted a moment after the command finishes. If you no longer need
-the guides, also delete `C:\ProgramData\Guidelane\Library`.
+the guides and documents, also delete `C:\ProgramData\Guidelane\Library`.

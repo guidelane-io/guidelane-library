@@ -37,9 +37,12 @@ When the server starts, it prints the address of its admin page, such as
   settings.
 - Guidelane Library is part of the Guidelane Studio Business plan. Devices need a Business
   license or an active trial to connect and open guides.
-- The server stores all of its data in one folder: the guides, the connected devices, the
-  enrollment codes, the server's name, the admin password and the server's private key. To back
-  up the library, back up that folder.
+- Users can also add documents to the library, such as PDF, Word and Excel files, and file them in
+  folders. The server stores them beside the guides, and you don't need to set anything up for
+  them. Sage, the assistant in Guidelane Studio, reads them on each device to answer questions.
+- The server stores all of its data in one folder: the guides, the documents, the connected
+  devices, the enrollment codes, the server's name, the admin password and the server's private
+  key. To back up the library, back up that folder.
 
 ## Documentation
 
@@ -67,7 +70,7 @@ specific version with the installer, pass `--version`. See
 
 The files for each release and their SHA-256 checksums are at
 `https://downloads.guidelane.io/library/<version>/`. The current version is listed in
-`https://downloads.guidelane.io/library/latest.json`. The download server keeps the three most
+`https://downloads.guidelane.io/library/latest.json`. The download server retains the three most
 recent versions. Every version of the container image and the Helm chart stays available in the
 registry.
 

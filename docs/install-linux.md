@@ -67,8 +67,8 @@ data folder.
 curl -fsSL https://downloads.guidelane.io/library/install.sh | sudo sh -s -- --uninstall
 ```
 
-This stops and removes the service and the binary, and keeps the data folder. Add `--purge` to
-also remove the data folder and the `guidelane` user. This deletes all guides.
+This stops and removes the service and the binary, but retains the data folder. Add `--purge` to
+also remove the data folder and the `guidelane` user. This deletes all guides and documents.
 
 ## Manual install
 

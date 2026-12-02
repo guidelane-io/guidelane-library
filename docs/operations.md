@@ -2,9 +2,9 @@
 
 ## Back up
 
-The server stores all of its data in one folder: the guides, the connected devices, the
-enrollment codes, the server's name, the admin password and the server's private key. To back up
-the library, back up that folder.
+The server stores all of its data in one folder: the guides, the documents, the connected
+devices, the enrollment codes, the server's name, the admin password and the server's private
+key. To back up the library, back up that folder.
 
 The server never edits a file in place. It writes a new copy next to the old one, flushes it to
 disk, and then renames it over the old one. A backup taken while the server is running therefore
@@ -23,11 +23,27 @@ server, copy the folder and start it again, or take a snapshot of the volume.
 The `tls` folder contains the server's private key, so protect the backup as well as you protect
 the server.
 
+The `documents` folder holds the document files and `documents.json`, which lists their names and
+folders. Copy the file and the document files at the same moment, by stopping the server or by
+taking a snapshot. A backup that copies them at different moments can miss a document's file or
+its entry. After a restore, the server no longer lists that document, and the devices delete their
+copies.
+
 ## Restore
 
 Stop the server, restore the data folder, and start the server again. If you restore the server
 with its original key, every connected device stays connected. If the server gets a new key,
 every device needs to join again.
+
+Restore the `documents` folder, including `documents.json`, from the same backup as the rest of
+the data folder. Guidelane Studio devices delete their copy of a document when the server stops
+listing it. For this reason, the server doesn't start when `documents.json` can't be read, or when
+the file is missing while the `documents` folder holds documents. Never delete `documents.json` or
+move the `documents` folder away to get the server to start. With an empty `documents` folder, the
+server starts with no documents, and the devices delete their copies.
+
+Restoring an older backup also removes the guides and documents that users added after the backup
+was made. The server no longer lists them, so the devices delete their copies too.
 
 To move the server to another host, install it there, stop it, replace its data folder with the
 old one, and start it. If the new host has a different address, enter it on the Server tab under
@@ -35,7 +51,8 @@ old one, and start it. If the new host has a different address, enter it on the 
 
 ## Upgrade
 
-Upgrading keeps the data folder, and every device stays connected.
+Upgrading keeps the data folder, and every device stays connected. A server upgraded from a
+version without documents creates the `documents` folder when it starts.
 
 | Install | Upgrade |
 |---|---|
@@ -89,7 +106,7 @@ device's token, or the contents of a file.
 
 | Install | Remove |
 |---|---|
-| Docker | `docker rm -f guidelane-library`, then `docker volume rm guidelane-library` to delete the guides. |
+| Docker | `docker rm -f guidelane-library`, then `docker volume rm guidelane-library` to delete the guides and documents. |
 | Kubernetes | `helm uninstall <release>`. The volume stays until you delete its PersistentVolumeClaim. |
 | Linux and macOS installer | Run the installer with `--uninstall`. Add `--purge` to delete the data folder. |
 | Homebrew | `brew services stop`, `brew uninstall`, then delete the data folder. |

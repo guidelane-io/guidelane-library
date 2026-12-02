@@ -67,7 +67,8 @@ with it stay connected.
 
 On the Devices tab, choose "Disconnect…" next to the device. The device can no longer connect to
 the server. Users can also disconnect their own device by choosing "Leave" next to the server in
-Settings.
+Settings. When a user chooses "Leave", Guidelane Studio removes the server's guides and documents
+from that device. Documents that aren't on the server move to the device's own library.
 
 From the command line, you can list the devices and disconnect one:
 

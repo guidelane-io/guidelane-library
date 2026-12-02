@@ -1,10 +1,10 @@
 # Guidelane Library
 
-> Guidelane Library is a lightweight, self-hosted server that hosts one shared library of Guidelane Studio guides inside your own network. It is a single binary with no database, listens on TCP port 7443 over HTTPS with a self-generated certificate, keeps all of its state in one data folder, and needs no internet access. It runs on Docker, Kubernetes, Linux, macOS, Windows and Proxmox VE, and is part of the Guidelane Studio Business plan.
+> Guidelane Library is a lightweight, self-hosted server that hosts one shared library of Guidelane Studio guides and documents inside your own network. It is a single binary with no database, listens on TCP port 7443 over HTTPS with a self-generated certificate, retains all of its state in one data folder, and requires no internet access. It runs on Docker, Kubernetes, Linux, macOS, Windows and Proxmox VE, and is part of the Guidelane Studio Business plan.
 
 Instructions for agents that help install, run or troubleshoot the server are in [AGENTS.md](https://raw.githubusercontent.com/guidelane-io/guidelane-library/master/AGENTS.md). The whole documentation in one file is [llms-full.txt](https://raw.githubusercontent.com/guidelane-io/guidelane-library/master/llms-full.txt).
 
-Never expose the server to the internet: it has no user accounts, and every connected device can read and change every guide.
+Never expose the server to the internet: it has no user accounts, and every connected device can read and change every guide and document.
 
 ## Install
 

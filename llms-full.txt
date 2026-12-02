@@ -45,9 +45,12 @@ When the server starts, it prints the address of its admin page, such as
   settings.
 - Guidelane Library is part of the Guidelane Studio Business plan. Devices need a Business
   license or an active trial to connect and open guides.
-- The server stores all of its data in one folder: the guides, the connected devices, the
-  enrollment codes, the server's name, the admin password and the server's private key. To back
-  up the library, back up that folder.
+- Users can also add documents to the library, such as PDF, Word and Excel files, and file them in
+  folders. The server stores them beside the guides, and you don't need to set anything up for
+  them. Sage, the assistant in Guidelane Studio, reads them on each device to answer questions.
+- The server stores all of its data in one folder: the guides, the documents, the connected
+  devices, the enrollment codes, the server's name, the admin password and the server's private
+  key. To back up the library, back up that folder.
 
 ## Documentation
 
@@ -75,7 +78,7 @@ specific version with the installer, pass `--version`. See
 
 The files for each release and their SHA-256 checksums are at
 `https://downloads.guidelane.io/library/<version>/`. The current version is listed in
-`https://downloads.guidelane.io/library/latest.json`. The download server keeps the three most
+`https://downloads.guidelane.io/library/latest.json`. The download server retains the three most
 recent versions. Every version of the container image and the Helm chart stays available in the
 registry.
 
@@ -116,11 +119,17 @@ machine, a NAS that runs containers, a Kubernetes cluster or a spare Mac.
 
 The server uses very few resources. When nobody is saving guides, it uses a few megabytes of
 memory and no CPU, so one core and 512 MB of memory are enough. Memory use goes up while devices
-upload guides: the server checks up to two uploads at a time and keeps each one in memory while
-it checks it. Add enough memory for your two largest guides.
+upload guides: the server checks up to two uploads at a time and holds each one in memory while
+it checks it. Add enough memory for your two largest guides. Documents don't add to this, because
+the server writes each document to disk as it arrives and reads only its first bytes.
 
 Plan disk space for your guides. Each step with its screenshot takes about 70 KB, so a guide with
 20 steps takes about 1.5 MB.
+
+Plan disk space for documents too. Each document takes as much space as its file, which can be up
+to 100 MB. While a guide or document is uploading, the server also needs free space for it in the
+data folder. The "Guides" line under "Storage" on the Server tab of the admin page counts guides
+only.
 
 ## The network
 
@@ -374,9 +383,9 @@ With `tls.secretName`, the chart gives the server a config file that points to t
 | `service.annotations` | `{}` | Annotations for your load balancer, such as MetalLB's address pool. |
 | `hostNetwork` | `false` | Runs the pod on its node's network, so the server can announce itself over mDNS. |
 | `tls.secretName` | empty | A Secret of type `kubernetes.io/tls` with your company's certificate. |
-| `persistence.size` | `5Gi` | The size of the volume for the guides. |
+| `persistence.size` | `5Gi` | The size of the volume for the guides and documents. |
 | `persistence.storageClass` | the cluster's default | The storage class of the volume. |
-| `resources` | 128 Mi requested, 1 Gi limit | Memory and CPU. The server keeps up to two uploads in memory while it checks them. |
+| `resources` | 128 Mi requested, 1 Gi limit | Memory and CPU. The server keeps up to two guide uploads in memory while it checks them. |
 | `nodeSelector`, `tolerations`, `affinity` | empty | Where the pod runs. |
 
 ## Without Helm
@@ -471,8 +480,8 @@ data folder.
 curl -fsSL https://downloads.guidelane.io/library/install.sh | sudo sh -s -- --uninstall
 ```
 
-This stops and removes the service and the binary, and keeps the data folder. Add `--purge` to
-also remove the data folder and the `guidelane` user. This deletes all guides.
+This stops and removes the service and the binary, but retains the data folder. Add `--purge` to
+also remove the data folder and the `guidelane` user. This deletes all guides and documents.
 
 ## Manual install
 
@@ -617,7 +626,7 @@ guidelane-library --config "$(brew --prefix)/var/guidelane-library/library.toml"
 To upgrade, run `brew upgrade guidelane-library`, then `sudo brew services restart
 guidelane-library`. To remove the server, run `sudo brew services stop guidelane-library` and
 `brew uninstall guidelane-library`. Homebrew doesn't delete the data folder, so also delete
-`$(brew --prefix)/var/guidelane-library` if you no longer need the guides.
+`$(brew --prefix)/var/guidelane-library` if you no longer need the guides and documents.
 
 ## macOS firewall
 
@@ -699,10 +708,10 @@ the service, and doesn't change the data.
 & "C:\Program Files\Guidelane\Library\guidelane-library.exe" service uninstall
 ```
 
-This stops and removes the service, its firewall rule and the program, and keeps
+This stops and removes the service, its firewall rule and the program, but retains
 `C:\ProgramData\Guidelane\Library`. A program can't delete itself while it's running, so the
 program and its folder are deleted a moment after the command finishes. If you no longer need
-the guides, also delete `C:\ProgramData\Guidelane\Library`.
+the guides and documents, also delete `C:\ProgramData\Guidelane\Library`.
 
 
 <!-- Source: docs/install-proxmox.md -->
@@ -937,7 +946,8 @@ with it stay connected.
 
 On the Devices tab, choose "Disconnect…" next to the device. The device can no longer connect to
 the server. Users can also disconnect their own device by choosing "Leave" next to the server in
-Settings.
+Settings. When a user chooses "Leave", Guidelane Studio removes the server's guides and documents
+from that device. Documents that aren't on the server move to the device's own library.
 
 From the command line, you can list the devices and disconnect one:
 
@@ -1346,7 +1356,7 @@ certificate's key. When you switch to a certificate from your company's certific
 ## The key's fingerprint
 
 The fingerprint is the SHA-256 hash of the certificate's public key (its SubjectPublicKeyInfo),
-shown as sixteen groups of four characters. A certificate renewed with the same key keeps the
+shown as sixteen groups of four characters. A certificate renewed with the same key holds the
 same fingerprint. The Server tab shows the fingerprint, and the `init` and `run` commands print
 it.
 
@@ -1397,7 +1407,7 @@ command.
 | Command | Description |
 |---|---|
 | `init [--listen <address>] [--data <folder>] [--name <name>]` | Creates the config file, the data folder and the server's certificate. It never overwrites anything, and stops if any of them already exists. |
-| `run` | Starts the server. It keeps running until it is stopped. |
+| `run` | Starts the server. It continues running until it is stopped. |
 | `run --init [--listen …] [--data …] [--name …]` | If there is no config file yet, sets up the server like `init` and then starts it. If there is one, starts the server with it. The image, the chart and Homebrew use this command. |
 | `health` | Checks that the server is running and responds with its own key. Exits with 0 if it does. |
 | `invite` | Creates an invitation code for one device, valid for 24 hours. |
@@ -1420,7 +1430,7 @@ curl -fsSL https://downloads.guidelane.io/library/install.sh | sudo sh -s -- <op
 | `--name <name>` | The server's name, used when the server is first set up. |
 | `--version <x.y.z>` | Installs this version instead of the latest one. |
 | `--dry-run` | Downloads and verifies the server and shows what the installer would change, without changing anything. |
-| `--uninstall` | Removes the service and the binary, and keeps the data folder. |
+| `--uninstall` | Removes the service and the binary, but retains the data folder. |
 | `--purge` | With `--uninstall`, also removes the data folder and the server's user. |
 
 To download from a different location, such as an internal mirror of
@@ -1431,17 +1441,27 @@ To download from a different location, such as an internal mirror of
 ```text
 guides/<id>.gdl     one file per guide, as the device uploaded it
 index.json          the ID, title, step count, time, ETag and cover hash of each guide
+documents/<id>      one file per document, as the device uploaded it, named by its ID
+documents/documents.json
+                    each document's name, size, date added, ETag and folder, and the list
+                    of document folders
 devices.json        each device's name, when it joined, the SHA-256 hash of its token, and
                     the license certificate it last reported
 pairing.json        the unused invitation and enrollment codes, as hashes
 server.json         the server's name, its address, and the hash of the admin password
-staging/            uploads that are still arriving or being checked
+staging/            uploads of guides and documents that are still arriving or being checked
 quarantine/         guide files that failed their checks when the index was rebuilt
 tls/                the server's self-generated certificate and its private key
 ```
 
 The server can always rebuild `index.json` from the guide files. It does this at startup if the
 file is missing, can't be read, or doesn't match the `guides` folder.
+
+The server creates the `documents` folder itself when it starts, so documents need no setup.
+`documents/documents.json` is the only place where the server keeps the names of documents.
+Document folders exist only in this file, not as folders on disk. The server can't rebuild the
+file from the document files, so it doesn't start if the file can't be read, or if it is missing
+while the `documents` folder holds documents. See [Restore](operations.md#restore).
 
 Only run one server per data folder.
 
@@ -1452,9 +1472,9 @@ Only run one server per data folder.
 
 ## Back up
 
-The server stores all of its data in one folder: the guides, the connected devices, the
-enrollment codes, the server's name, the admin password and the server's private key. To back up
-the library, back up that folder.
+The server stores all of its data in one folder: the guides, the documents, the connected
+devices, the enrollment codes, the server's name, the admin password and the server's private
+key. To back up the library, back up that folder.
 
 The server never edits a file in place. It writes a new copy next to the old one, flushes it to
 disk, and then renames it over the old one. A backup taken while the server is running therefore
@@ -1473,11 +1493,27 @@ server, copy the folder and start it again, or take a snapshot of the volume.
 The `tls` folder contains the server's private key, so protect the backup as well as you protect
 the server.
 
+The `documents` folder holds the document files and `documents.json`, which lists their names and
+folders. Copy the file and the document files at the same moment, by stopping the server or by
+taking a snapshot. A backup that copies them at different moments can miss a document's file or
+its entry. After a restore, the server no longer lists that document, and the devices delete their
+copies.
+
 ## Restore
 
 Stop the server, restore the data folder, and start the server again. If you restore the server
 with its original key, every connected device stays connected. If the server gets a new key,
 every device needs to join again.
+
+Restore the `documents` folder, including `documents.json`, from the same backup as the rest of
+the data folder. Guidelane Studio devices delete their copy of a document when the server stops
+listing it. For this reason, the server doesn't start when `documents.json` can't be read, or when
+the file is missing while the `documents` folder holds documents. Never delete `documents.json` or
+move the `documents` folder away to get the server to start. With an empty `documents` folder, the
+server starts with no documents, and the devices delete their copies.
+
+Restoring an older backup also removes the guides and documents that users added after the backup
+was made. The server no longer lists them, so the devices delete their copies too.
 
 To move the server to another host, install it there, stop it, replace its data folder with the
 old one, and start it. If the new host has a different address, enter it on the Server tab under
@@ -1485,7 +1521,8 @@ old one, and start it. If the new host has a different address, enter it on the 
 
 ## Upgrade
 
-Upgrading keeps the data folder, and every device stays connected.
+Upgrading keeps the data folder, and every device stays connected. A server upgraded from a
+version without documents creates the `documents` folder when it starts.
 
 | Install | Upgrade |
 |---|---|
@@ -1539,7 +1576,7 @@ device's token, or the contents of a file.
 
 | Install | Remove |
 |---|---|
-| Docker | `docker rm -f guidelane-library`, then `docker volume rm guidelane-library` to delete the guides. |
+| Docker | `docker rm -f guidelane-library`, then `docker volume rm guidelane-library` to delete the guides and documents. |
 | Kubernetes | `helm uninstall <release>`. The volume stays until you delete its PersistentVolumeClaim. |
 | Linux and macOS installer | Run the installer with `--uninstall`. Add `--purge` to delete the data folder. |
 | Homebrew | `brew services stop`, `brew uninstall`, then delete the data folder. |
@@ -1555,8 +1592,8 @@ device's token, or the contents of a file.
 - Keep the server on your own network, behind your router or firewall, and give remote users
   access through your VPN. Never expose it to the internet.
 - The server has no user accounts and no roles. Every connected device can read, replace and
-  delete every guide, so control which devices join.
-- The server stores guides unencrypted. Keep the data folder on an encrypted disk.
+  delete every guide and document, so control which devices join.
+- The server stores guides and documents unencrypted. Keep the data folder on an encrypted disk.
 
 ## Connections
 
@@ -1597,7 +1634,13 @@ never contacts the license service, and the license service doesn't know your se
   (`0700`) or read its files (`0600`).
 - On Windows, `service install` restricts the data folder to the service, administrators and the
   SYSTEM account.
-- The server never logs a guide's ID or title, a token, or the contents of a file.
+- The server never logs a guide's ID or title, a document's ID or name, a token, or the contents
+  of a file.
+- The server checks that a document's first bytes match its file type, and reads nothing else of
+  it. It doesn't scan documents for malware. Guidelane Studio marks each document it downloads
+  from the server as downloaded from the internet, as a browser does.
+- Sage reads documents on each Guidelane Studio device and stores its search index there. The
+  server holds no index of their contents.
 
 ## Downloads
 
@@ -1654,6 +1697,28 @@ when the server was set up again with a new certificate, restored without its `t
 given a new certificate with a new key. The user chooses "Leave" and then joins again. To avoid
 this for everyone, keep the server's key. See [Certificates](certificates.md).
 
+## Documents don't appear on a device
+
+On the device, open Settings, then Sage. The device downloads the library's documents only while
+"Model" isn't set to "Off" and "Document Intelligence" is on. Sage needs a Business license or an
+active trial.
+
+If the server's disk is full, the log shows `PUT /v1/documents/{id} 500` when a device tries to
+upload a document. Free some space. Devices try again by themselves, after a minute at first and
+then at longer intervals, up to an hour apart.
+
+## "Update the Library server to keep documents in it."
+
+The server runs a version from before documents. [Upgrade](operations.md#upgrade) it to version
+1.1.0 or later. Until then, users can't add documents to the server's library.
+
+## "The Library server didn't accept this file, so it's only on this Mac."
+
+On Windows, the message says "this PC" instead of "this Mac". The server keeps a document
+only if it is 100 MB or smaller, its name ends with a supported file extension, and its first
+bytes match that file type. For example, a file whose name ends with `.pdf` must be a PDF. The
+document stays on the device that added it.
+
 ## The join request doesn't appear on the admin page
 
 A request expires after 10 minutes, and the server discards all requests when it restarts. Ask
@@ -1683,6 +1748,17 @@ common causes:
   `chown 65532:65532` on that folder.
 - **Address already in use**: another program is using port 7443. Stop it, or set a different
   port with `listen` in the config file.
+- **"documents/documents.json in the data folder cannot be read"** or **"documents/documents.json
+  in the data folder is missing, but the documents folder holds documents"**: the list of
+  documents is damaged or missing, for example after an incomplete restore. Restore the whole
+  `documents` folder, including `documents.json`, from the same backup as the rest of the data
+  folder. Never delete the file or the folder to get the server to start. Guidelane Studio devices
+  delete their copy of every document the server stops listing. See
+  [Restore](operations.md#restore).
+- **"the documents folder in the data folder could not be opened (permission denied)"**: the
+  server's user doesn't own the `documents` folder, for example after another user restored it.
+  Make the server's user the owner of the folder and its files again, for example with
+  `chown -R`.
 - **In a Proxmox VE container, systemd reports `status=226/NAMESPACE`**: turn on the container's
   "Nesting" feature under Options, then Features, and restart the container.
 

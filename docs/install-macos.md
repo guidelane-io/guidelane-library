@@ -56,7 +56,7 @@ guidelane-library --config "$(brew --prefix)/var/guidelane-library/library.toml"
 To upgrade, run `brew upgrade guidelane-library`, then `sudo brew services restart
 guidelane-library`. To remove the server, run `sudo brew services stop guidelane-library` and
 `brew uninstall guidelane-library`. Homebrew doesn't delete the data folder, so also delete
-`$(brew --prefix)/var/guidelane-library` if you no longer need the guides.
+`$(brew --prefix)/var/guidelane-library` if you no longer need the guides and documents.
 
 ## macOS firewall
 
