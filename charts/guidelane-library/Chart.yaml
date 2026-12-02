@@ -3,8 +3,8 @@ name: guidelane-library
 description: Guidelane Library is a lightweight server that hosts one shared library for Guidelane Studio guides inside your own network.
 type: application
 # The release workflow sets both to the server's version when it publishes the chart.
-version: 1.0.1
-appVersion: "1.0.1"
+version: 1.1.0
+appVersion: "1.1.0"
 home: https://github.com/guidelane-io/guidelane-library
 sources:
   - https://github.com/guidelane-io/guidelane-library
